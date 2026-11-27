@@ -28,5 +28,20 @@
     "sm_90",
     "sm_100",
     "sm_120"
-  ]
+  ],
+  "scope": "Research-server environment; original 25 feature-network training environment is not inferred from this snapshot. Current attention was refitted on this server with CPU.",
+  "current_attention_environment": {
+    "python": "3.12.3 | packaged by Anaconda, Inc. | (main, May  6 2024, 19:46:43) [GCC 11.2.0]",
+    "platform": "Linux-5.15.0-78-generic-x86_64-with-glibc2.35",
+    "numpy": "2.3.2",
+    "pandas": "3.0.3",
+    "torch": "2.8.0+cu128",
+    "scikit_learn": "1.8.0",
+    "device": "cpu",
+    "code_sha256": {
+      "attention_core.py": "05caac44e4d2371fa20f0791858e1c144b0dad65d9d54d11951fb05bf46de48b",
+      "build_same_matrix_comparison.py": "9cd28ff4104fb9fe224de95916aed3a8439bedfd8c09afcd8394a6d3e04913ea",
+      "run_cross_attention.py": "2480ff74cea9659e6da56deffaf1f091e8f74bd6897f1d1ff163dea1566364a8"
+    }
+  }
 }

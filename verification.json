@@ -4,11 +4,11 @@
   "architecture": "Five fold-specific 128-dimensional representations -> 640 features -> ConcatMLP-640 and seven conventional regressors -> SLSQP",
   "default_prediction": "dynamic",
   "command": "python verify_release.py",
-  "tests_passed": 8,
+  "tests_passed": 10,
   "tests_failed": 0,
   "exit_code": 0,
-  "elapsed_seconds": 72.542,
-  "scope": "Synthetic CPU saved-model replay and input/entrypoint checks; no neural training, model download or research accuracy rerun.",
+  "elapsed_seconds": 35.548,
+  "scope": "Ten synthetic CPU release checks, plus a separate actual saved-model inference replay on 1,432 fixed test molecules. No neural training in either verification.",
   "checks": [
     "All eight candidates remain in SLSQP with nonnegative weights summing to one",
     "Five saved folds replay all seven sklearn estimator classes and the 640-dimensional neural head",
@@ -17,7 +17,8 @@
     "MLP-only reference requires explicit --strategy concatmlp",
     "Candidate order and invalid ensemble weights are rejected",
     "Cache molecule-order mismatch and output-file overwrite are rejected",
-    "Preparation is deterministic and produces disjoint splits"
+    "Preparation is deterministic and produces disjoint splits",
+    "Missing, empty or whitespace --base-run-dir rejected before scientific training entry is loaded; downstream entry called once."
   ],
   "local_test_environment": {
     "python": "3.10.11",
@@ -32,5 +33,40 @@
   "requirements_install_test": "Not performed; replay checks used an existing local CPU environment.",
   "research_environment": "environment/reference_run_20261127.json",
   "training_source_parity": "The six scientific Python files are AST-identical to the verified archived execution source. Git line endings are LF.",
-  "provenance": "model_provenance.json"
+  "provenance": "model_provenance.json",
+  "actual_saved_model_replay": {
+    "all_checks_passed": true,
+    "model": "Dynamic-SLSQP",
+    "default_strategy": "dynamic",
+    "samples": 1432,
+    "candidate_count": 8,
+    "tolerance": 2e-05,
+    "max_abs_candidate_error": 1.7763568394002505e-15,
+    "max_abs_final_error": 3.552713678800501e-15,
+    "published_predictor_sha256": "563f140ec43d6f5e44ac54e0188eaa03149398a9831d37b0bbb669bbfe56a6c7",
+    "main_metadata_sha256": "4cd42f6f4fb8046bdbe0e65826c4d284a242598a9fa93d50fe97ea169efb5e68",
+    "base_run_dir": null,
+    "original_25_loaded_from_portable_run": true,
+    "feature_extraction": "verified frozen test cache supplied; no ChemBERTa recomputation",
+    "fit_or_parameter_updates_performed": false,
+    "elapsed_seconds": 29.84133063070476
+  },
+  "original_archive_sha256_verification": {
+    "files": 32,
+    "network_checkpoints": 25,
+    "all_passed": true
+  },
+  "posthoc_independent_checks": {
+    "passed": 94,
+    "total": 94
+  },
+  "conformer_independent_checks": {
+    "passed": 47,
+    "total": 47
+  },
+  "word_scientific_and_format_object_checks": {
+    "passed": 444,
+    "total": 444
+  },
+  "training_policy": "Original 25 networks and matching preprocessing reused; downstream five MLPs, seven regressors per fold and SLSQP refitted."
 }

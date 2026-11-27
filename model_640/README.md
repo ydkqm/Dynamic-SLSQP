@@ -1,10 +1,10 @@
 # Dynamic-SLSQP: 640-dimensional feature workflow
 
-This directory contains the main Dynamic-SLSQP workflow for mouse intravenous acute toxicity prediction on the pLD₅₀ scale. It trains a 640-dimensional MLP and seven conventional regressors separately, then combines their predictions using weights fitted to training-set out-of-fold predictions.
+This directory contains the scientific implementation of Dynamic-SLSQP for mouse intravenous acute toxicity prediction on the pLD₅₀ scale. The published workflow reuses the original 25 feature networks and their corresponding preprocessors, fits a new 640-dimensional MLP and seven conventional regressors separately, and combines their predictions using weights fitted to training-set out-of-fold predictions.
 
 ## Training procedure
 
-The training set is divided into five folds using a fixed random seed. In each round, the other four folds are used to train five feature networks, with seeds 42, 1024, 2026, 8888 and 9999. Within that training portion, a 90%/10% split is used to select each network's training epoch from at most 50 epochs. Preprocessors are then fitted again on the full training portion, and the network is reinitialized and trained on it for its selected number of epochs.
+The original feature networks had already been trained on five folds using seeds 42, 1024, 2026, 8888 and 9999. During that earlier training, each round's training portion was split 90%/10% to select each network's epoch from at most 50 epochs; the preprocessors and reinitialized networks were then fitted on the complete training portion. The current workflow loads the resulting 25 networks and five corresponding preprocessors. It verifies their fold indices, label order and original predictions against the supplied data, and does not repeat epoch selection or update those network parameters.
 
 Each fitted feature network outputs a 128-dimensional hidden representation. The five networks are frozen and their representations are concatenated in seed order to produce 640 features. One new MLP and seven conventional regressors are fitted independently in each round. The MLP architecture is 640→256→128→1, with batch normalization and GELU after the two hidden layers. The recorded run used Log-Cosh loss and AdamW with learning rate 3 × 10⁻⁴, weight decay 1 × 10⁻², batch size 64 and a fixed 50 epochs for each new MLP. The output is transformed back to the original pLD₅₀ scale using the corresponding round's target transformer.
 
@@ -16,15 +16,19 @@ For validation, test and new molecules, candidate predictions are inverse-transf
 
 Install the packages in `requirements.txt` and a PyTorch build appropriate for your hardware. The feature extractor uses `DeepChem/ChemBERTa-77M-MTR`. Supply separate `train.csv`, `val.csv`, and `test.csv` with `Canonical SMILES` and `mouse_intravenous_LD50` columns; labels are already pLD₅₀ values. The dataset and trained weights are not distributed here.
 
-From this directory:
+Use the reuse-enforcing entry from the repository root:
 
 ```bash
-python 03_main.py --data-dir /path/to/splits --cache-dir /path/to/cache --output-dir /path/to/results --save-ml-models
+python run.py --data-dir /path/to/splits --cache-dir /path/to/cache --base-run-dir /path/to/original_model --output-dir /path/to/results --save-ml-models
 ```
 
-Choose an empty output directory. `--save-ml-models` is needed to run the full ensemble on new molecules. `model_metrics.csv` separates `Dynamic_SLSQP_640` from its standalone and other reference predictors. `cross_fitted_arrays.npz` records candidate predictions and weights; `val_predictions.csv` and `test_predictions.csv` contain the full weighted model predictions. `raw_phys_features.npz` records the exact unscaled physicochemical descriptor values used for this run.
+The root `run.py` requires a nonempty `--base-run-dir`, so a missing argument cannot silently cause the original 25 networks to be retrained. It parses the same downstream options as `03_main.py` and calls its `run(args)` function once. The scientific `03_main.py` is preserved for source provenance; its lower-level from-scratch branch is not the published reuse entry.
 
-An existing compatible feature-network run can be supplied with `--base-run-dir`; it must remain available or be supplied again at prediction time. `--trust-legacy-cache` allows unsigned feature caches and should only be used after independently checking their source and molecule order; a new cache is preferable when provenance is unknown.
+Choose an empty output directory. This command loads and freezes the original 25 networks, then trains five new 640-dimensional MLPs, fits seven regressors per fold and estimates the SLSQP weights. `--save-ml-models` is needed to run the full ensemble on new molecules. `model_metrics.csv` separates `Dynamic_SLSQP_640` from its standalone and other reference predictors. `cross_fitted_arrays.npz` records candidate predictions and weights; `val_predictions.csv` and `test_predictions.csv` contain the full weighted model predictions. `raw_phys_features.npz` records the exact unscaled physicochemical descriptor values used for this downstream run.
+
+The supplied original run must contain `diagnostics.json`, `cross_fitted_arrays.npz`, the original target-parity archive, and `saved_run/MSformer3DMLP/fold_1` through `fold_5`, each with its five selected network checkpoints and `preprocessors.joblib`. It must remain available or be supplied again at prediction time. `--trust-legacy-cache` allows unsigned feature caches and should only be used after independently checking their source and molecule order; a new cache is preferable when provenance is unknown.
+
+The root main-model entry does not accept `--existing-main-run`. Predicting with an already fitted downstream model uses the prediction entry below; fitting downstream predictors again creates a separate run.
 
 ## Predict
 
@@ -36,4 +40,27 @@ python predict_new.py --run-dir /path/to/results --input-csv /path/to/new_molecu
 
 The default `--strategy dynamic` returns the eight candidates and the ensemble prediction in `pred_pLD50`. It requires saved regressors, feature networks, preprocessors, MLP heads and SLSQP weights. `--strategy concatmlp` returns only the standalone MLP reference. If an original feature-network run was reused and moved, pass `--base-run-dir` with its current location. Existing output files are not overwritten.
 
-The run verified and archived on 27 November 2026 obtained validation RMSE 0.4452658173 and test RMSE 0.4526551329 on the fixed split. The validation and test sets were previously inspected, so these figures are exploratory and do not constitute independent external validation.
+In the current completed downstream run, the original 25 feature networks and their preprocessing remained fixed; the five new MLPs, seven regressors per fold and SLSQP weights were fitted anew.
+
+| Split | MSE | MAE | RMSE | R² |
+|---|---:|---:|---:|---:|
+| Validation | 0.1982324151 | 0.2947012625 | 0.4452329897 | 0.6298101510 |
+| Test | 0.2051087810 | 0.3076160963 | 0.4528893694 | 0.6116490626 |
+
+These metrics were recomputed from the new saved candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
+
+## Same-matrix prediction strategy comparison
+
+ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 141 epochs.
+
+| Strategy | Validation RMSE | Test RMSE |
+|---|---:|---:|
+| ConcatMLP-640 | 0.4469788218 | 0.4550320950 |
+| Static-7ML | 0.4483879150 | 0.4539946984 |
+| Dynamic-SLSQP | 0.4452329897 | 0.4528893694 |
+| MLP-mean | 0.4462096036 | 0.4539245502 |
+| Cross-Attention | 0.4451719749 | 0.4522415822 |
+
+Attention stopping on OOF rows is not strict nested validation. These fixed-split differences do not by themselves establish statistical significance.
+
+A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
