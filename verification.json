@@ -1,45 +1,36 @@
 {
-  "date": "2026-11-17",
-  "change": "Remove OOF-MSE relative-threshold candidate filtering; optimize all eight candidates. No other model training algorithm changed.",
-  "checks": {
-    "preparation_parity": "passed",
-    "five_fold_saved_predictor_replay": "passed; atol=1e-12",
-    "poor_candidate_still_retained": "passed",
-    "weights_nonnegative_sum_one": "passed",
-    "python_syntax": "passed"
-  },
-  "archived_real_OOF_comparison": {
-    "old_candidates": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "new_candidates": [
-      0,
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7
-    ],
-    "max_abs_weight_difference": 0.0,
-    "reference_OOF_rows": 11454
-  },
-  "limitations": [
-    "No full-data retraining was performed for this change.",
-    "Archived reference results are not newly trained results."
+  "date": "2026-11-27",
+  "model": "Dynamic-SLSQP",
+  "architecture": "Five fold-specific 128-dimensional representations -> 640 features -> ConcatMLP-640 and seven conventional regressors -> SLSQP",
+  "default_prediction": "dynamic",
+  "command": "python verify_release.py",
+  "tests_passed": 8,
+  "tests_failed": 0,
+  "exit_code": 0,
+  "elapsed_seconds": 72.542,
+  "scope": "Synthetic CPU saved-model replay and input/entrypoint checks; no neural training, model download or research accuracy rerun.",
+  "checks": [
+    "All eight candidates remain in SLSQP with nonnegative weights summing to one",
+    "Five saved folds replay all seven sklearn estimator classes and the 640-dimensional neural head",
+    "Default prediction is the weighted eight-candidate Dynamic-SLSQP ensemble",
+    "Root training and prediction launchers select the canonical current workflow",
+    "MLP-only reference requires explicit --strategy concatmlp",
+    "Candidate order and invalid ensemble weights are rejected",
+    "Cache molecule-order mismatch and output-file overwrite are rejected",
+    "Preparation is deterministic and produces disjoint splits"
   ],
-  "environment_documentation": {
-    "server_snapshot_sha256": "1e5a1af9edabb4ea4e88c1d0d285412a287fd5fa1e9b5409421271ce750db5a2",
-    "python_sources_unchanged_from_verified_no_filter_release": true,
-    "full_environment_installation_test": "not performed",
-    "pandas_requirement_corrected": "pandas>=2.1,<4"
-  }
+  "local_test_environment": {
+    "python": "3.10.11",
+    "torch": "2.8.0+cpu",
+    "numpy": "1.23.5",
+    "pandas": "2.3.0",
+    "scipy": "1.11.4",
+    "scikit-learn": "1.7.2",
+    "transformers": "4.57.3",
+    "rdkit": "2022.09.4"
+  },
+  "requirements_install_test": "Not performed; replay checks used an existing local CPU environment.",
+  "research_environment": "environment/reference_run_20261127.json",
+  "training_source_parity": "The six scientific Python files are AST-identical to the verified archived execution source. Git line endings are LF.",
+  "provenance": "model_provenance.json"
 }

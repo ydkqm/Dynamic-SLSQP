@@ -1,0 +1,32 @@
+{
+  "python": "3.12.3 | packaged by Anaconda, Inc. | (main, May  6 2024, 19:46:43) [GCC 11.2.0]",
+  "platform": "Linux-5.15.0-78-generic-x86_64-with-glibc2.35",
+  "versions": {
+    "numpy": "2.3.2",
+    "pandas": "3.0.3",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "torch": "2.8.0+cu128",
+    "transformers": "5.9.0",
+    "rdkit": "2026.3.2",
+    "joblib": "1.5.3",
+    "matplotlib": "3.10.5"
+  },
+  "cuda_available": true,
+  "torch_cuda": "12.8",
+  "requested_device": "cuda",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "capability": [
+    12,
+    0
+  ],
+  "compiled_architectures": [
+    "sm_70",
+    "sm_75",
+    "sm_80",
+    "sm_86",
+    "sm_90",
+    "sm_100",
+    "sm_120"
+  ]
+}

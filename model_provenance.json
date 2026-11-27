@@ -1,0 +1,78 @@
+{
+  "source_run": "Strict main-model execution completed 2026-11-26; verified and archived 2026-11-27",
+  "main_model": "Dynamic-SLSQP",
+  "features": "Within each fold, concatenate five 128-dimensional hidden representations into 640 dimensions",
+  "deep_predictor": "ConcatMLP-640, 640->256->128->1",
+  "candidates": [
+    "ConcatMLP_640",
+    "Ridge",
+    "Bayes",
+    "Elastic",
+    "GBR",
+    "RF",
+    "ET",
+    "KNN"
+  ],
+  "candidate_filtering": false,
+  "training_sources": {
+    "model_640/03_main.py": {
+      "sha256": "4ea77e6c97981c41f001b7b346bef14464a7203074c1905091cb1cbb4d181bff",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/03_main.py",
+      "scientific_code_changed": false,
+      "source_sha256": "d7cf551296d8ad69b4f3a3419f2b1e4f27263bf5aed5386e9d1e081d14f9cb76",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/main_model.py": {
+      "sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/main_model.py",
+      "scientific_code_changed": false,
+      "source_sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/concat_head.py": {
+      "sha256": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/concat_head.py",
+      "scientific_code_changed": false,
+      "source_sha256": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/run.py": {
+      "sha256": "bd7a757211216489835f841df6151224389fce6131ce88939fb5d1dfa52cf82e",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/run.py",
+      "scientific_code_changed": false,
+      "source_sha256": "bd7a757211216489835f841df6151224389fce6131ce88939fb5d1dfa52cf82e",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/runtime_artifacts.py": {
+      "sha256": "ef96145276d0bad540fcf542d7ee9b2c1ff4db2d9cb595613bf62f76b871dc30",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/runtime_artifacts.py",
+      "scientific_code_changed": false,
+      "source_sha256": "613e69a96c82b6e6f7660dbc03d1169cd4f6c6392018386ee769aaae29b2b2e2",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/prepare_data.py": {
+      "sha256": "11372f2aff1e1871991e19d6b77593d61d72e9eb6ab7a4ca19d084c9a585dd62",
+      "source": "Verified four-section main-model execution, archived 2026-11-27; code/prepare_data.py",
+      "scientific_code_changed": false,
+      "source_sha256": "11372f2aff1e1871991e19d6b77593d61d72e9eb6ab7a4ca19d084c9a585dd62",
+      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+    },
+    "model_640/requirements.txt": {
+      "sha256": "ce4dd3f3cb2b7de283900c8f1a9d9da47036e3d24c2546fbee5e4688dc90188d",
+      "source": "Main-model dependency subset of the archived chapter environment",
+      "source_sha256": "07b5027bc3a17ee71d71e4530dfa1d587aab56d7872c87d5f6ad4198d6fd878d",
+      "dependency_scope_change": "Omit XGBoost, CatBoost, matplotlib and explicit threadpoolctl: they are not directly imported by the main training/prediction workflow."
+    },
+    "model_640/predict_new.py": {
+      "sha256": "563f140ec43d6f5e44ac54e0188eaa03149398a9831d37b0bbb669bbfe56a6c7",
+      "source": "Previously audited 640-dimensional saved-model inference",
+      "changes": [
+        "Dynamic-SLSQP is the default; MLP-only requires explicit --strategy concatmlp",
+        "Reject a head checkpoint for the wrong fold",
+        "Reject non-finite or incorrectly shaped fold/final predictions"
+      ],
+      "scientific_training_changed": false
+    }
+  },
+  "scope": "Training/prediction code and environment only; raw datasets, molecule predictions, caches and trained binaries are not bundled."
+}

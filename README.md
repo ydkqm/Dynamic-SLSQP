@@ -1,96 +1,51 @@
 # Dynamic-SLSQP
 
-An ensemble framework for predicting mouse intravenous acute toxicity on the pLD50 scale. The model combines frozen ChemBERTa representations, physicochemical descriptors and molecular fingerprints, and 3D conformer descriptors. Its predictions integrate multi-seed neural networks and seven traditional regression methods.
+Dynamic-SLSQP predicts mouse intravenous acute toxicity on the pLD₅₀ scale. Its main model combines ChemBERTa representations, two-dimensional molecular features, and three-dimensional conformer descriptors. Five 128-dimensional neural representations are concatenated into 640 features, which are used by a new MLP and seven conventional regressors. Their eight predictions are combined with SLSQP weights fitted from training-set out-of-fold predictions.
 
-## 📁 Directory Structure
+## Model and evaluation
 
-| Folder/File | Description |
-|---|---|
-| `data/` | Location for user-supplied raw data and training, validation, and test splits. Dataset files are not included. |
-| `prepare_data.py` | Data cleaning, structural redundancy filtering, and fixed train/validation/test splitting. Combines the original `ry.py` and `split_data.py` workflows. |
-| `run.py` | Main training entry point, including input validation, feature-cache management, and run metadata. |
-| `main_model.py` | Feature extraction, multimodal neural network, five-fold cross-fitting, traditional regressors, and SLSQP weight optimization. |
-| `predict.py` | Prediction for new molecules using the saved five-fold ensemble. |
-| `runtime_artifacts.py` | Saving preprocessors, neural checkpoints, predictions, and optional fitted regressors. |
-| `environment/` | Server dependency snapshot and extracted core-package versions. |
-| `requirements.txt` | Dependency ranges for installing the main-model workflow. |
-| `verify_release.py` | CPU checks for data preparation, cache consistency, and saved-predictor replay. |
-| `verification.json` | Recorded release checks and their scope. |
-| `SHA256SUMS.txt` | SHA256 checksums of the release files. |
-| `CHANGELOG.md` | Changes relative to the archived research code. |
+Five-fold cross-validation is performed on the training set. In each round, five feature networks are trained with different random seeds. An internal stopping split selects the training duration for each network; its preprocessing is then refitted and the network is reinitialized and trained on the full training portion for the selected duration. The five trained feature networks are frozen. Their 128-dimensional outputs form a 640-dimensional vector for a new 640→256→128→1 MLP and, independently, seven regression models: RidgeCV, BayesianRidge, ElasticNetCV, histogram gradient boosting, random forest, extra trees, and K-nearest neighbors.
 
-## ⚙️ Python Environment
+The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW. The recorded run used a learning rate of 3 × 10⁻⁴, weight decay of 1 × 10⁻², batch size of 64 and 50 training epochs per fold. The seven regressors use their respective training objectives.
 
-| Library | Version |
-|---|---|
-| Python | CPython 3.12 |
-| PyTorch | 2.8.0+cu128 |
-| NumPy | 2.3.2 |
-| pandas | 3.0.3 |
-| SciPy | 1.17.1 |
-| scikit-learn | 1.8.0 |
-| RDKit | 2026.3.2 |
-| Transformers | 5.9.0 |
-| joblib | 1.5.3 |
+All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a validation, test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
 
+For the run verified and archived on 27 November 2026, Dynamic-SLSQP achieved validation MSE 0.198262, MAE 0.294764, RMSE 0.445266 and R² 0.629756; test MSE 0.204897, MAE 0.307750, RMSE 0.452655 and R² 0.612051. These results refer to one fixed split; the validation and test sets had been inspected during previous experiments, so comparisons are exploratory rather than independent external validation.
 
-## Dataset
+## Setup and data
 
-The original dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025 for the `mouse_intravenous_LD50` endpoint. The workflow reads the supplied pLD50 labels directly, without an additional negative-logarithmic transformation or dose-unit conversion.
+Install a PyTorch build appropriate to your device and the packages in `model_640/requirements.txt`. Feature extraction uses the pretrained `DeepChem/ChemBERTa-77M-MTR` model, which must be available locally or downloaded on first use. Data, trained model artifacts and feature caches are not included.
 
-Required CSV columns:
+Place `train.csv`, `val.csv` and `test.csv` in `data/fixed/`. Each must contain `Canonical SMILES` and `mouse_intravenous_LD50`; labels must already be on the pLD₅₀ scale. The recorded split contains 11,454 training, 1,432 validation and 1,432 test molecules. The original endpoint dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025.
 
-```text
-Canonical SMILES
-mouse_intravenous_LD50
-```
-
-Dataset split: 11,454 training, 1,432 validation, and 1,432 held-out test samples.
-
-## Model Architecture
-
-| Component | Implementation |
-|---|---|
-| ChemBERTa branch | Frozen `DeepChem/ChemBERTa-77M-MTR`; masked mean pooling produces 384 features, followed by a 384→256 encoder. |
-| Descriptor/fingerprint branch | 10 physicochemical descriptors, 167 MACCS keys, and 1,024 Morgan fingerprint bits; 1,201→256 linear encoding with batch normalization and GELU. |
-| 3D branch | 10 geometric descriptors, 12 USR descriptors, and one conformer-validity flag; 23→128→64 MLP encoder. |
-| Feature fusion | Concatenation of 256+256+64 features, followed by a Linear–Sigmoid Fusion Gate that scales the 576 channels. |
-| Neural regression | 576→256→128 MLP backbone and a 128→1 linear regression head. |
-| Traditional regression | RidgeCV, BayesianRidge, ElasticNetCV, HistGradientBoostingRegressor, RandomForestRegressor, ExtraTreesRegressor, and KNeighborsRegressor. |
-| Final ensemble | Eight candidates: `DL_mean` and seven regression outputs, combined using nonnegative SLSQP weights that sum to one. |
-
-## Training
-
-### Start from a raw CSV
-
-Place the raw dataset at `data/raw_mouse.csv` and run:
+Install the main-model dependencies:
 
 ```bash
-python run.py --raw-csv data/raw_mouse.csv --data-dir data/splits --cache-dir cache/main --output-dir results/main --save-ml-models
+python -m pip install -r requirements.txt
 ```
 
-### Use existing splits
+## Train
 
-Place `train.csv`, `val.csv`, and `test.csv` in `data/fixed/`:
+From the repository root, choose new cache and output directories and run:
 
 ```bash
 python run.py --data-dir data/fixed --cache-dir cache/main --output-dir results/main --save-ml-models
 ```
 
-Use `--save-ml-models` to save the fitted regressors required by `predict.py`.
+`--save-ml-models` saves the fitted conventional regressors required for later full-ensemble prediction and can require substantial disk space. Without it, the full eight-candidate ensemble cannot be replayed on new molecules. For reproducible feature extraction, preserve the data, run metadata, preprocessors and feature-network checkpoints together with the fitted 640-dimensional predictors and weights.
 
-## Prediction
+## Predict new molecules
 
-Provide a CSV containing the same SMILES column. Toxicity labels are not required.
+Provide an input CSV with a `Canonical SMILES` column; labels are not needed:
 
 ```bash
 python predict.py --run-dir results/main --input-csv data/new_molecules.csv --cache-dir cache/new --output-csv results/new_predictions.csv
 ```
 
+The default prediction is Dynamic-SLSQP, also selectable with `--strategy dynamic`. The output includes the eight candidate predictions and their weighted result in `pred_pLD50`. `--strategy concatmlp` instead returns the standalone 640-dimensional MLP as a reference; it is not the full ensemble. The output path must not already exist. If feature networks were reused from another run and moved, provide their location using `--base-run-dir`.
 
-## Resources
+See [model_640/README.md](model_640/README.md) for training details, saved artifacts and provenance. The top-level entry points delegate to this implementation.
 
-- [TOXRIC dataset download](https://toxric.bioinforai.tech/download)
-- [ChemBERTa pretrained model](https://huggingface.co/DeepChem/ChemBERTa-77M-MTR)
-- [RDKit](https://www.rdkit.org/)
-- [PyTorch installation](https://pytorch.org/get-started/locally/)
+## Verification
+
+Run `python verify_release.py` for CPU checks of the saved 640-feature prediction path. These checks use synthetic offline inputs; they do not retrain the research experiment or download ChemBERTa. `model_provenance.json` identifies the verified training source, and `environment/reference_run_20261127.json` records the separate research-server environment.
