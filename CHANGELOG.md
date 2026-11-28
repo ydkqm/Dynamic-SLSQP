@@ -1,5 +1,13 @@
 # Changelog
 
+## 28 November 2026: fixed seed1024 for the new 640-dimensional MLP
+
+- Kept the original25 feature networks, matching preprocessing and fitted seven-regressor models unchanged.
+- Fixed seed1024 in all five new MLPs, with the architecture, loss, optimizer and other training settings unchanged; refitted SLSQP on the new OOF matrix.
+- Updated main/strategy/weight summaries from saved predictions, and refitted the unchanged Cross-Attention combiner on the same eight columns (11 epochs).
+- Recorded that seed1024 was selected after fixed validation/test inspection; retained all five seed summaries.
+- Kept molecule rows, raw datasets, feature caches and trained binaries out of the public source repository.
+
 ## 27 November 2026: downstream refit with the original 25 networks fixed
 
 - Reused the verified original 25 feature networks and matching preprocessors without updating their parameters.

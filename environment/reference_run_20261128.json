@@ -1,0 +1,30 @@
+{
+  "python": "3.12.3",
+  "platform": "Linux-5.15.0-78-generic-x86_64-with-glibc2.35",
+  "packages": {
+    "numpy": "2.3.2",
+    "pandas": "3.0.3",
+    "torch": "2.8.0+cu128",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "rdkit": "2026.3.2",
+    "transformers": "5.9.0",
+    "joblib": "1.5.3"
+  },
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "scope": "Actual server environment recorded for the five fixed-head-seed repetitions; original25 training environment not inferred.",
+  "current_attention_environment": {
+    "python": "3.12.3 | packaged by Anaconda, Inc. | (main, May  6 2024, 19:46:43) [GCC 11.2.0]",
+    "platform": "Linux-5.15.0-78-generic-x86_64-with-glibc2.35",
+    "numpy": "2.3.2",
+    "pandas": "3.0.3",
+    "torch": "2.8.0+cu128",
+    "scikit_learn": "1.8.0",
+    "device": "cpu",
+    "code_sha256": {
+      "attention_core.py": "785f5a457460b78ecb313c933e4938b52d1ce8afc476e6eb568900ac93b0c0ae",
+      "run_cross_attention.py": "2480ff74cea9659e6da56deffaf1f091e8f74bd6897f1d1ff163dea1566364a8",
+      "build_same_matrix_comparison.py": "9cd28ff4104fb9fe224de95916aed3a8439bedfd8c09afcd8394a6d3e04913ea"
+    }
+  }
+}

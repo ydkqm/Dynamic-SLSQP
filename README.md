@@ -8,18 +8,20 @@ The original feature networks combine ChemBERTa representations, two-dimensional
 
 In each round, the five 128-dimensional representations form a 640-dimensional vector for one new 640→256→128→1 MLP and, independently, seven regression models: RidgeCV, BayesianRidge, ElasticNetCV, histogram gradient boosting, random forest, extra trees, and K-nearest neighbors. These downstream predictors are fitted using only that round's training portion.
 
-The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW. The recorded run used a learning rate of 3 × 10⁻⁴, weight decay of 1 × 10⁻², batch size of 64 and 50 training epochs per fold. The seven regressors use their respective training objectives.
+The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW, with a learning rate of 3 × 10⁻⁴, weight decay of 1 × 10⁻², batch size of 64 and 50 training epochs per fold. Its default random seed is 1024, used unchanged in each of the five folds. The original feature-network seeds remain 42, 1024, 2026, 8888 and 9999. The seven regressors retain their existing fitting procedures and parameters; KNN predicts from its stored training samples and distance-weighted neighbours.
 
 All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a validation, test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
 
-In the current completed downstream run, the original 25 feature networks and their preprocessing remained fixed; the five new MLPs, seven regressors per fold and SLSQP weights were fitted anew.
+The current reference uses seed 1024 for the five new MLPs and newly fitted SLSQP weights. The original 25 feature networks, their preprocessors and the fitted seven-regressor models are reused; the seven conventional candidate columns are unchanged from the verified seed-42 run. Seed 1024 was selected after inspecting the fixed validation and test results for seeds 42, 1024, 2026, 8888 and 9999. These fixed-split results are therefore exploratory. The [selection record](results/reference_20261128/selection_record.json), [all five seed results](results/reference_20261128/per_seed_metrics.csv) and [across-seed summary](results/reference_20261128/summary_mean_std.csv) are retained.
 
 | Split | MSE | MAE | RMSE | R² |
 |---|---:|---:|---:|---:|
-| Validation | 0.1982324151 | 0.2947012625 | 0.4452329897 | 0.6298101510 |
-| Test | 0.2051087810 | 0.3076160963 | 0.4528893694 | 0.6116490626 |
+| Validation | 0.1980830742 | 0.2943759694 | 0.4450652472 | 0.6300890382 |
+| Test | 0.2050754954 | 0.3072608773 | 0.4528526200 | 0.6117120851 |
 
-These metrics were recomputed from the new saved candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
+These metrics were recomputed from the saved seed-1024 candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
+
+The [reference summaries](results/reference_20261128/) include the complete metric tables, SLSQP weights, seed repetitions and aggregate analysis diagnostics.
 
 ## Setup and data
 
@@ -55,19 +57,19 @@ python predict.py --run-dir results/main --input-csv data/new_molecules.csv --ca
 
 The default prediction is Dynamic-SLSQP, also selectable with `--strategy dynamic`. The output includes the eight candidate predictions and their weighted result in `pred_pLD50`. `--strategy concatmlp` instead returns the standalone 640-dimensional MLP as a reference; it is not the full ensemble. The output path must not already exist. If feature networks were reused from another run and moved, provide their location using `--base-run-dir`.
 
-See [model_640/README.md](model_640/README.md) for training details, saved artifacts and provenance. The root entry enforces reuse and then calls the unchanged scientific downstream fitting implementation once. It does not accept the separate four-section runner's `--existing-main-run` argument; use `predict.py` to predict with an already fitted downstream run.
+See [model_640/README.md](model_640/README.md) for training details, saved artifacts and provenance. The root entry enforces reuse and then calls the scientific downstream fitting implementation once. It does not accept the separate four-section runner's `--existing-main-run` argument; use `predict.py` to predict with an already fitted downstream run.
 
 ## Same-matrix prediction strategy comparison
 
-ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 141 epochs.
+ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 11 epochs.
 
 | Strategy | Validation RMSE | Test RMSE |
 |---|---:|---:|
-| ConcatMLP-640 | 0.4469788218 | 0.4550320950 |
+| ConcatMLP-640 | 0.4459236376 | 0.4544492962 |
 | Static-7ML | 0.4483879150 | 0.4539946984 |
-| Dynamic-SLSQP | 0.4452329897 | 0.4528893694 |
+| Dynamic-SLSQP | 0.4450652472 | 0.4528526200 |
 | MLP-mean | 0.4462096036 | 0.4539245502 |
-| Cross-Attention | 0.4451719749 | 0.4522415822 |
+| Cross-Attention | 0.4453948811 | 0.4528894224 |
 
 Attention stopping on OOF rows is not strict nested validation. These fixed-split differences do not by themselves establish statistical significance.
 
@@ -75,4 +77,4 @@ A portable saved run can contain the verified original checkpoints directly unde
 
 ## Verification
 
-Run `python verify_release.py` for CPU checks of the saved 640-feature prediction path. These checks use synthetic offline inputs; they do not retrain the research experiment or download ChemBERTa. `model_provenance.json` identifies the verified training source, and `environment/reference_run_20261127.json` records the separate research-server environment.
+Run `python verify_release.py` for CPU checks of the saved 640-feature prediction path. These checks use synthetic offline inputs; they do not retrain the research experiment or download ChemBERTa. `model_provenance.json` identifies the verified training source, and `environment/reference_run_20261128.json` records the separate research-server environment.

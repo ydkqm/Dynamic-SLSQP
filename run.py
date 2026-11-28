@@ -31,7 +31,8 @@ def main(argv=None):
     parser.add_argument('--device', choices=['cpu', 'cuda'])
     parser.add_argument('--head-epochs', type=int, default=50)
     parser.add_argument('--head-batch-size', type=int, default=64)
-    parser.add_argument('--head-seed', type=int, default=20261120)
+    parser.add_argument('--head-seed', type=int, default=1024,
+                        help='One fixed seed used by the new 640-dimensional MLP in every fold')
     args = parser.parse_args(argv)
     directory = Path(__file__).resolve().parent / "model_640"
     sys.path.insert(0, str(directory))

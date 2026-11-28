@@ -1,0 +1,42 @@
+{
+  "scope": "Hashes of archived source artifacts; molecule predictions are not published.",
+  "source_sha256": {
+    "00_main/run_metadata.json": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+    "00_main/cross_fitted_arrays.npz": "fb280d04508b012f5754cb422cdbbf6139c7e1f61414963f7c9cc6d7d91178fa",
+    "00_main/model_metrics.csv": "139b051d46b7d56d388859f8b51338f49984bf5d7579243b08eca1211cd82281",
+    "00_main/dynamic_weights.csv": "bffa1209cd1f09823aaf3b71288e8d8c134be18646971e1f43f6d67da3651aec",
+    "00_main/val_predictions.csv": "89b3f0d5902f4b66cf5d5c56e3e094e0f8faac209d337e883b56d437db8cd5c9",
+    "00_main/test_predictions.csv": "37d572459e3c39f93f3834739cf8d216109068b0366d52d0378141b1177847ce",
+    "02_attention/results/protocol.json": "ec95b124b905e2de80e4df4820e3bbba801c02fd5af288ea9639cef54579bf48",
+    "02_attention/comparison_same_matrix/strategy_metrics.csv": "2bae521f80b2ec02421778d7598dc713e2f6c78de4173340c7f5f83a72dd68f9",
+    "03_analysis/posthoc/audit.json": "7038a55f6575c0105dc9db762350514171f765dc81971ff476fbc0a04ab91888",
+    "03_analysis/section372_conformer/summary.json": "f90d5b66cdabe9ff420f2f7763a4b69142301c7720340d2bee6f6d16ac16f310"
+  },
+  "saved_traditional_model_sources": {
+    "fold_1_traditional_models.joblib": {
+      "server_path": "/root/autodl-tmp/main_seed42_20261128/results/fold_1_traditional_models.joblib",
+      "sha256": "b13f87ee7d2fc788f030ca8e38eb07f1fe79c5b326e671081c2dbc5d6088d4a9",
+      "bytes": 359449843
+    },
+    "fold_2_traditional_models.joblib": {
+      "server_path": "/root/autodl-tmp/main_seed42_20261128/results/fold_2_traditional_models.joblib",
+      "sha256": "cb3c695a20d4365b20545034558ed86838081ee48547c72db1bad5ec6faa17c2",
+      "bytes": 359605925
+    },
+    "fold_3_traditional_models.joblib": {
+      "server_path": "/root/autodl-tmp/main_seed42_20261128/results/fold_3_traditional_models.joblib",
+      "sha256": "b90fc92d25a9d3253aaf39def9c02ab02bd1f74843951772959f0f7218748cc0",
+      "bytes": 359505300
+    },
+    "fold_4_traditional_models.joblib": {
+      "server_path": "/root/autodl-tmp/main_seed42_20261128/results/fold_4_traditional_models.joblib",
+      "sha256": "cb877d7db9f8c9244cc625b9544a3e469cc6fdf860d5977431db2daf4e130b84",
+      "bytes": 359527580
+    },
+    "fold_5_traditional_models.joblib": {
+      "server_path": "/root/autodl-tmp/main_seed42_20261128/results/fold_5_traditional_models.joblib",
+      "sha256": "7976997ab41bcb9867559b9978e5f0afb1ebb8153ca2f1f0ddbb2b64299e38a1",
+      "bytes": 359585660
+    }
+  }
+}

@@ -68,7 +68,7 @@ class CurrentModelReleaseTests(unittest.TestCase):
         cls.input_csv = cls.root / 'molecules.csv'
         smiles = ['C', 'CC', 'CCC', 'O', 'CO', 'CCO', 'N']
         pd.DataFrame({'Canonical SMILES': smiles, 'sample_id': range(7)}).to_csv(cls.input_csv, index=False)
-        rng = np.random.default_rng(20261127)
+        rng = np.random.default_rng(42)
         dims = [384, 10, 167, 1024, 23]
         raw_fit = tuple(rng.normal(0, .2, size=(40, dim)).astype('float32') for dim in dims)
         raw_new = tuple(rng.normal(0, .2, size=(7, dim)).astype('float32') for dim in dims)
@@ -102,11 +102,11 @@ class CurrentModelReleaseTests(unittest.TestCase):
                 torch.save(net.state_dict(), loc / f'seed_{seed}_epoch_1.pth')
             fit_features, _ = base.extract_features_predictions(base.make_loader(fit_data), nets, label)
             new_features, _ = base.extract_features_predictions(base.make_loader(new_data), nets, label)
-            torch.manual_seed(20261120 + fold)
+            torch.manual_seed(1024)
             head = ConcatMLP()
             head.eval()
             torch.save({'state_dict': head.state_dict(), 'architecture': [640, 256, 128, 1],
-                        'fold': fold, 'seed': 20261120 + fold, 'epochs': 50,
+                        'fold': fold, 'seed': 1024, 'head_seed_rule': 'fixed_per_fold', 'epochs': 50,
                         'base_seed_order': list(base.Config.SEEDS)}, cls.run_dir / f'concat_head_fold_{fold}.pth')
             target = label.transform(y[train, None]).ravel()
             with threadpool_limits(limits=1):
@@ -120,13 +120,14 @@ class CurrentModelReleaseTests(unittest.TestCase):
                         for model in models]
             cls.expected += np.column_stack(columns) / 5
             cls.records.append({'fold': fold, 'selected_epochs': {str(seed): 1 for seed in base.Config.SEEDS},
-                                'head_seed': 20261120 + fold, 'head_epochs': 50})
+                                'head_seed': 1024, 'head_seed_rule': 'fixed_per_fold', 'head_epochs': 50})
         assert np.isfinite(cls.expected).all()
         cls.metadata_path = cls.run_dir / 'run_metadata.json'
         cls.metadata = {'model_type': 'frozen_concat_mlp_640', 'prediction_type': 'dynamic_slsqp',
                         'architecture': [640, 256, 128, 1], 'base_run_dir': None,
                         'traditional_models_saved': True, 'base_seeds': list(base.Config.SEEDS),
-                        'head_seed_base': 20261120, 'head_epochs_fixed': 50,
+                        'head_seed_base': 1024, 'head_seed': 1024, 'head_seed_rule': 'fixed_per_fold',
+                        'head_epochs_fixed': 50,
                         'candidate_names': ORDER, 'folds': cls.records}
         cls.metadata_path.write_text(json.dumps(cls.metadata), encoding='utf-8')
         cls.weights_path = cls.run_dir / 'dynamic_weights.csv'
@@ -281,7 +282,7 @@ class TrainingEntryPolicyTests(unittest.TestCase):
         self.assertNotEqual(loader.call_args.kwargs['run_name'], '__main__')
         args = calls[0]
         self.assertEqual(args.base_run_dir, 'original_25')
-        self.assertEqual((args.head_epochs, args.head_batch_size, args.head_seed), (50, 64, 20261120))
+        self.assertEqual((args.head_epochs, args.head_batch_size, args.head_seed), (50, 64, 1024))
         self.assertEqual((args.data_dir, args.cache_dir, args.output_dir), ('fixed_data', 'raw_cache', 'new_run'))
         self.assertEqual(args.device, 'cpu')
         self.assertTrue(args.save_ml_models and args.trust_legacy_cache)

@@ -6,7 +6,7 @@ This directory contains the scientific implementation of Dynamic-SLSQP for mouse
 
 The original feature networks had already been trained on five folds using seeds 42, 1024, 2026, 8888 and 9999. During that earlier training, each round's training portion was split 90%/10% to select each network's epoch from at most 50 epochs; the preprocessors and reinitialized networks were then fitted on the complete training portion. The current workflow loads the resulting 25 networks and five corresponding preprocessors. It verifies their fold indices, label order and original predictions against the supplied data, and does not repeat epoch selection or update those network parameters.
 
-Each fitted feature network outputs a 128-dimensional hidden representation. The five networks are frozen and their representations are concatenated in seed order to produce 640 features. One new MLP and seven conventional regressors are fitted independently in each round. The MLP architecture is 640→256→128→1, with batch normalization and GELU after the two hidden layers. The recorded run used Log-Cosh loss and AdamW with learning rate 3 × 10⁻⁴, weight decay 1 × 10⁻², batch size 64 and a fixed 50 epochs for each new MLP. The output is transformed back to the original pLD₅₀ scale using the corresponding round's target transformer.
+Each fitted feature network outputs a 128-dimensional hidden representation. The five networks are frozen and their representations are concatenated in seed order to produce 640 features. One new MLP and seven conventional regressors are fitted independently in each round. The MLP architecture is 640→256→128→1, with batch normalization and GELU after the two hidden layers. It uses Log-Cosh loss and AdamW with learning rate 3 × 10⁻⁴, weight decay 1 × 10⁻², batch size 64 and a fixed 50 epochs. The new MLP's default seed is 1024 in every fold; no fold index is added to it. This setting does not change the original five feature-network seeds. Each checkpoint and run record stores the actual head seed and the rule `fixed_per_fold`. The output is transformed back to the original pLD₅₀ scale using the corresponding round's target transformer.
 
 The eight candidates, in order, are `ConcatMLP_640`, `Ridge`, `Bayes`, `Elastic`, `GBR`, `RF`, `ET`, and `KNN`; `GBR` denotes the histogram gradient boosting regressor. Each training molecule receives a prediction from the round in which it was held out. SLSQP optimizes one nonnegative weight per candidate, constrained to sum to one, using the complete training out-of-fold prediction matrix. All eight candidates are included. The objective is mean squared error plus 0.015 times the variance of the training labels times the sum of squared deviations from reference weights: 0.5 for the MLP and 0.5/7 for each regressor. The fitted weights are shared across molecules. The metric obtained on this same matrix after fitting weights is not independent validation of the ensemble.
 
@@ -40,26 +40,28 @@ python predict_new.py --run-dir /path/to/results --input-csv /path/to/new_molecu
 
 The default `--strategy dynamic` returns the eight candidates and the ensemble prediction in `pred_pLD50`. It requires saved regressors, feature networks, preprocessors, MLP heads and SLSQP weights. `--strategy concatmlp` returns only the standalone MLP reference. If an original feature-network run was reused and moved, pass `--base-run-dir` with its current location. Existing output files are not overwritten.
 
-In the current completed downstream run, the original 25 feature networks and their preprocessing remained fixed; the five new MLPs, seven regressors per fold and SLSQP weights were fitted anew.
+The current reference uses seed 1024 for the five new MLPs and newly fitted SLSQP weights. The original 25 feature networks, their preprocessors and the fitted seven-regressor models are reused; the seven conventional candidate columns are unchanged from the verified seed-42 run. Seed 1024 was selected after inspecting the fixed validation and test results for seeds 42, 1024, 2026, 8888 and 9999. These fixed-split results are therefore exploratory. The [selection record](../results/reference_20261128/selection_record.json), [all five seed results](../results/reference_20261128/per_seed_metrics.csv) and [across-seed summary](../results/reference_20261128/summary_mean_std.csv) are retained.
 
 | Split | MSE | MAE | RMSE | R² |
 |---|---:|---:|---:|---:|
-| Validation | 0.1982324151 | 0.2947012625 | 0.4452329897 | 0.6298101510 |
-| Test | 0.2051087810 | 0.3076160963 | 0.4528893694 | 0.6116490626 |
+| Validation | 0.1980830742 | 0.2943759694 | 0.4450652472 | 0.6300890382 |
+| Test | 0.2050754954 | 0.3072608773 | 0.4528526200 | 0.6117120851 |
 
-These metrics were recomputed from the new saved candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
+These metrics were recomputed from the saved seed-1024 candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
+
+The [reference summaries](../results/reference_20261128/) include the complete metric tables, SLSQP weights, seed repetitions and aggregate analysis diagnostics.
 
 ## Same-matrix prediction strategy comparison
 
-ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 141 epochs.
+ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 11 epochs.
 
 | Strategy | Validation RMSE | Test RMSE |
 |---|---:|---:|
-| ConcatMLP-640 | 0.4469788218 | 0.4550320950 |
+| ConcatMLP-640 | 0.4459236376 | 0.4544492962 |
 | Static-7ML | 0.4483879150 | 0.4539946984 |
-| Dynamic-SLSQP | 0.4452329897 | 0.4528893694 |
+| Dynamic-SLSQP | 0.4450652472 | 0.4528526200 |
 | MLP-mean | 0.4462096036 | 0.4539245502 |
-| Cross-Attention | 0.4451719749 | 0.4522415822 |
+| Cross-Attention | 0.4453948811 | 0.4528894224 |
 
 Attention stopping on OOF rows is not strict nested validation. These fixed-split differences do not by themselves establish statistical significance.
 

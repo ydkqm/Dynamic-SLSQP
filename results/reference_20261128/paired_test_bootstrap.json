@@ -1,0 +1,25 @@
+{
+  "N": 1432,
+  "seed": 20261126,
+  "bootstrap_iterations": 10000,
+  "main_MAE": 0.3072608773211718,
+  "main_RMSE": 0.45285261997745346,
+  "main_R2": 0.6117120850708997,
+  "main_MSE": 0.2050754954204439,
+  "main_Pearson_r": 0.7830766027461574,
+  "main_Spearman_rho": 0.772355351973694,
+  "xgb_MAE": 0.3084875169812791,
+  "xgb_RMSE": 0.4537315391247497,
+  "mae_diff": 0.001226639660107276,
+  "rmse_diff": 0.0008789191472962643,
+  "mae_ci": [
+    -0.0008691202564022479,
+    0.0033159336926100835
+  ],
+  "rmse_ci": [
+    -0.0017371658032037398,
+    0.0034246821128163436
+  ],
+  "wilcoxon_p_unadjusted": 0.17908044273532808,
+  "limitations": "Fixed holdouts have been inspected repeatedly. Historical XGBoost selection was post hoc based on test RMSE. Paired bootstrap is conditional on fitted models; the two-sided Wilcoxon p value is unadjusted. Main-model and baseline training counts differ."
+}

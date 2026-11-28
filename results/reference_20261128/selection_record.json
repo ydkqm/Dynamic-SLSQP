@@ -1,0 +1,34 @@
+{
+  "head_seed": 1024,
+  "all_fold_head_seeds": [
+    1024,
+    1024,
+    1024,
+    1024,
+    1024
+  ],
+  "old25_retrained": false,
+  "seed_selection_after_test_inspection": true,
+  "selected_run": "/root/autodl-tmp/main_seed_repeats_20261128/seed_1024",
+  "source_arrays_sha256": "1865b3c9f83b53016edbbfcedeab4ffb7b61b40fde4484da083bf4df973f0a66",
+  "candidate_head_seeds": [
+    42,
+    1024,
+    2026,
+    8888,
+    9999
+  ],
+  "selection": "User selected seed1024 after inspecting validation and test results from all five repetitions.",
+  "independent_test_selection": false,
+  "repeat_predictions_averaged_for_main": false,
+  "per_seed_metrics": "per_seed_metrics.csv",
+  "across_seed_summary": "summary_mean_std.csv",
+  "reported_main_seed": 1024,
+  "reported_main_fold_head_seeds": [
+    1024,
+    1024,
+    1024,
+    1024,
+    1024
+  ]
+}

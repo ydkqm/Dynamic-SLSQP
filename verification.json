@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "model": "Dynamic-SLSQP",
   "architecture": "Five fold-specific 128-dimensional representations -> 640 features -> ConcatMLP-640 and seven conventional regressors -> SLSQP",
   "default_prediction": "dynamic",
@@ -7,8 +7,8 @@
   "tests_passed": 10,
   "tests_failed": 0,
   "exit_code": 0,
-  "elapsed_seconds": 35.548,
-  "scope": "Ten synthetic CPU release checks, plus a separate actual saved-model inference replay on 1,432 fixed test molecules. No neural training in either verification.",
+  "elapsed_seconds": 34.698,
+  "scope": "Ten synthetic CPU checks after fixed-seed code changes, plus actual saved-model replay on all1432 test molecules using published inference code. No neural fitting in either check.",
   "checks": [
     "All eight candidates remain in SLSQP with nonnegative weights summing to one",
     "Five saved folds replay all seven sklearn estimator classes and the 640-dimensional neural head",
@@ -18,7 +18,8 @@
     "Candidate order and invalid ensemble weights are rejected",
     "Cache molecule-order mismatch and output-file overwrite are rejected",
     "Preparation is deterministic and produces disjoint splits",
-    "Missing, empty or whitespace --base-run-dir rejected before scientific training entry is loaded; downstream entry called once."
+    "Missing, empty or whitespace --base-run-dir rejected before scientific training entry is loaded; downstream entry called once.",
+    "New 640-dimensional MLP default seed1024 is fixed across folds; actual checkpoint and metadata seeds verified."
   ],
   "local_test_environment": {
     "python": "3.10.11",
@@ -31,25 +32,113 @@
     "rdkit": "2022.09.4"
   },
   "requirements_install_test": "Not performed; replay checks used an existing local CPU environment.",
-  "research_environment": "environment/reference_run_20261127.json",
-  "training_source_parity": "The six scientific Python files are AST-identical to the verified archived execution source. Git line endings are LF.",
+  "research_environment": "environment/reference_run_20261128.json",
+  "training_source_parity": "Core feature/head/inference helpers match the recorded sources. The downstream entry changed to fixed seed1024 without a fold offset and records that seed rule; it is not claimed AST-identical to the old dated-seed entry.",
   "provenance": "model_provenance.json",
   "actual_saved_model_replay": {
     "all_checks_passed": true,
+    "date": "2026-11-28T09:21:31.864708+00:00",
     "model": "Dynamic-SLSQP",
+    "head_seed": 1024,
+    "head_seed_rule": "fixed_per_fold",
     "default_strategy": "dynamic",
     "samples": 1432,
     "candidate_count": 8,
     "tolerance": 2e-05,
     "max_abs_candidate_error": 1.7763568394002505e-15,
+    "per_candidate_max_abs_error": {
+      "ConcatMLP_640": 8.881784197001252e-16,
+      "Ridge": 8.881784197001252e-16,
+      "Bayes": 8.881784197001252e-16,
+      "Elastic": 8.881784197001252e-16,
+      "GBR": 8.881784197001252e-16,
+      "RF": 1.7763568394002505e-15,
+      "ET": 1.7763568394002505e-15,
+      "KNN": 8.881784197001252e-16
+    },
     "max_abs_final_error": 3.552713678800501e-15,
+    "max_abs_main_csv_error": 3.552713678800501e-15,
+    "max_abs_weight_csv_error": 9.020562075079397e-17,
+    "max_abs_weighted_sum_error": 3.552713678800501e-15,
     "published_predictor_sha256": "563f140ec43d6f5e44ac54e0188eaa03149398a9831d37b0bbb669bbfe56a6c7",
-    "main_metadata_sha256": "4cd42f6f4fb8046bdbe0e65826c4d284a242598a9fa93d50fe97ea169efb5e68",
-    "base_run_dir": null,
-    "original_25_loaded_from_portable_run": true,
-    "feature_extraction": "verified frozen test cache supplied; no ChemBERTa recomputation",
+    "published_code_sha256": {
+      "main_model.py": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+      "concat_head.py": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2",
+      "run.py": "bd7a757211216489835f841df6151224389fce6131ce88939fb5d1dfa52cf82e",
+      "runtime_artifacts.py": "ef96145276d0bad540fcf542d7ee9b2c1ff4db2d9cb595613bf62f76b871dc30",
+      "prepare_data.py": "11372f2aff1e1871991e19d6b77593d61d72e9eb6ab7a4ca19d084c9a585dd62",
+      "predict_new.py": "563f140ec43d6f5e44ac54e0188eaa03149398a9831d37b0bbb669bbfe56a6c7"
+    },
+    "main_metadata_sha256": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+    "main_input_sha256": {
+      "run_metadata.json": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+      "cross_fitted_arrays.npz": "fb280d04508b012f5754cb422cdbbf6139c7e1f61414963f7c9cc6d7d91178fa",
+      "dynamic_weights.csv": "bffa1209cd1f09823aaf3b71288e8d8c134be18646971e1f43f6d67da3651aec",
+      "test_predictions.csv": "37d572459e3c39f93f3834739cf8d216109068b0366d52d0378141b1177847ce",
+      "test_raw_cache": "6a246d5dd7fd1501a7e8ec0db7e466e9bba196a1b10c089aabf9d7ec070f964c"
+    },
+    "data_sha256": {
+      "train": "272d8ced8dce9a2ff18ed3131034be77cba212dab4a6099201979e609ac5d971",
+      "val": "e17c97427e3eb17147c407aaf6703ffe3fe1d5b726f35e9f60e8721bc22952d4",
+      "test": "7163d045f0f7b9b49de50c177e9a664d865a32849d9a3b89bbee618479e7c1e9"
+    },
+    "original_archive_sha256": {
+      "diagnostics.json": "1dc6dccf63ce4bb1366f292477b6ac578cec071e8f5dca583c74b4772f1a12ad",
+      "cross_fitted_arrays.npz": "e7fe83c3e3800e1db1c4293d346d7e17eba2857678e6e407f252745a6a59b790",
+      "saved_run/MSformer3DMLP/fold_1/preprocessors.joblib": "a75086b89e5c94b179d7338a0b2d2cdab4b4e03aaaf8f2dd78a332ac05cb8f49",
+      "saved_run/MSformer3DMLP/fold_1/seed_42_epoch_50.pth": "05b9c1f187d357ba0fa0d5620de10bec0972076d590be2a8ec2da935a9b876e9",
+      "saved_run/MSformer3DMLP/fold_1/seed_1024_epoch_50.pth": "7545da27271a8c092ba8409b7a4e80f747351f462d45554d357487d8db3010fc",
+      "saved_run/MSformer3DMLP/fold_1/seed_2026_epoch_42.pth": "94aea80e3be596b5b0fecbf7540860ffae1908975edf93deecae23bd66822d7b",
+      "saved_run/MSformer3DMLP/fold_1/seed_8888_epoch_50.pth": "4acced2243082a58e683b420598c679bb4da1c2cbd46f93ad1f79414f5f5e09d",
+      "saved_run/MSformer3DMLP/fold_1/seed_9999_epoch_35.pth": "30141c3874bf39549b11e7df7777318ee8bb21875b904cec656de0e22a823a77",
+      "saved_run/MSformer3DMLP/fold_2/preprocessors.joblib": "094da8c7ebcc2eebc059adbc2aed6949f370dbf340690f922a346cf898c79d5a",
+      "saved_run/MSformer3DMLP/fold_2/seed_42_epoch_42.pth": "332e29bcb221064fca567b55fc627fa6f38e80c0a7d61790375bc32c93e63e0e",
+      "saved_run/MSformer3DMLP/fold_2/seed_1024_epoch_46.pth": "fad59fb4377a527a70adebe4189b064c916f98664b2913d5d7a104f125890de8",
+      "saved_run/MSformer3DMLP/fold_2/seed_2026_epoch_45.pth": "8af58befbef17198f95087aa1e70cfe3b2545e04e58f5a5c3d830383fadde0fd",
+      "saved_run/MSformer3DMLP/fold_2/seed_8888_epoch_7.pth": "79d0acf5b3f4151bd22af2ea75ad6243e62980a683620321e952db21b1158f6b",
+      "saved_run/MSformer3DMLP/fold_2/seed_9999_epoch_38.pth": "26bf4266af224c03f113d1a9d05f9ea25eb1e9a39240a01f1c57dfb5d9b0020f",
+      "saved_run/MSformer3DMLP/fold_3/preprocessors.joblib": "35c8f83267a4a62cf23ee66870709ced3d1181e390805a77dfb16c0e92441393",
+      "saved_run/MSformer3DMLP/fold_3/seed_42_epoch_26.pth": "49f0930bc216b1e63e29b84fb7ce1117b49bbc53a362424218f64044e77bfcd5",
+      "saved_run/MSformer3DMLP/fold_3/seed_1024_epoch_50.pth": "ae2e1950e02abe5299fba290d3eb4efee13f0ed14a3e3d4ca0a8955c42be9d36",
+      "saved_run/MSformer3DMLP/fold_3/seed_2026_epoch_46.pth": "90ce5a0caf4e24dacd98d64b72a804cfa45c3f916139954dc5791698c6cbfc70",
+      "saved_run/MSformer3DMLP/fold_3/seed_8888_epoch_48.pth": "f0e05953e8e649c9b4a4c84bf98a487753976a8eb1c40953e043050800557c3d",
+      "saved_run/MSformer3DMLP/fold_3/seed_9999_epoch_31.pth": "14fe1bbd880806b0da8925d759f02346cc52c9f04dbab550d32d3307a22d3ff3",
+      "saved_run/MSformer3DMLP/fold_4/preprocessors.joblib": "ca45fb70c8e2137d3188ed3b56d5cf912e717e67a5478224a35cee2afc775a35",
+      "saved_run/MSformer3DMLP/fold_4/seed_42_epoch_42.pth": "6a801670a851cf3014ec2b0d28c09737bc9261cb91fca844e7a3ad68040e2209",
+      "saved_run/MSformer3DMLP/fold_4/seed_1024_epoch_39.pth": "2a77b85fe4b1689eab94204f0445e1f5d9f29cdfc6c7eb8c12e53f3bac1f7724",
+      "saved_run/MSformer3DMLP/fold_4/seed_2026_epoch_45.pth": "413e45643acf1c7fc69ab3dc914b326cfbf98b4b2d7c19e1e20980bd1668c057",
+      "saved_run/MSformer3DMLP/fold_4/seed_8888_epoch_47.pth": "4236c5b99661369bcb3e3bd92333674bdb654a0583f9ba098b31d420e2b758ad",
+      "saved_run/MSformer3DMLP/fold_4/seed_9999_epoch_28.pth": "4dc4b9036dfcc618dff37032659aef68089e335405a25c36e18da1a0059181aa",
+      "saved_run/MSformer3DMLP/fold_5/preprocessors.joblib": "fa4c52636bc824e5585e48b999ddb6cf214a01190e4d34793ce3c63bd4277664",
+      "saved_run/MSformer3DMLP/fold_5/seed_42_epoch_48.pth": "7a5ca486ed9d629eea3ca8e1aa5755fabdc60bd05e9c356f01006edf0bd772b2",
+      "saved_run/MSformer3DMLP/fold_5/seed_1024_epoch_44.pth": "e05620b1a1ebc757d1a8f4f482c8bb55d5f86ea71058afdc3a082a26524ef3f9",
+      "saved_run/MSformer3DMLP/fold_5/seed_2026_epoch_40.pth": "99fb2f1abff123dcc4d1abb2180e1925c93327e0a73ad4c59a6b20d5eec122a3",
+      "saved_run/MSformer3DMLP/fold_5/seed_8888_epoch_46.pth": "39e1f8b0d6fc0b76ac583411006acc85afab1998387380933a5f717a9bc034d7",
+      "saved_run/MSformer3DMLP/fold_5/seed_9999_epoch_30.pth": "2c8426c16d29f703c8531255ee2e909e8b5df38c552de058215b96cbd4643085"
+    },
+    "saved_downstream_sha256": {
+      "saved_run/MSformer3DMLP/fold_1/preprocessors.joblib": "a75086b89e5c94b179d7338a0b2d2cdab4b4e03aaaf8f2dd78a332ac05cb8f49",
+      "concat_head_fold_1.pth": "8776513f3f518e61fb8ec4bfbf86d4814f273583bf5ab287d0dc2fd5218d1783",
+      "fold_1_traditional_models.joblib": "b13f87ee7d2fc788f030ca8e38eb07f1fe79c5b326e671081c2dbc5d6088d4a9",
+      "saved_run/MSformer3DMLP/fold_2/preprocessors.joblib": "094da8c7ebcc2eebc059adbc2aed6949f370dbf340690f922a346cf898c79d5a",
+      "concat_head_fold_2.pth": "bee846a5c633d131954c3fedf9f7d5568e80b4a1320617f01a03e2ae25f9c9b5",
+      "fold_2_traditional_models.joblib": "cb3c695a20d4365b20545034558ed86838081ee48547c72db1bad5ec6faa17c2",
+      "saved_run/MSformer3DMLP/fold_3/preprocessors.joblib": "35c8f83267a4a62cf23ee66870709ced3d1181e390805a77dfb16c0e92441393",
+      "concat_head_fold_3.pth": "96d8ec9e114c39f2227c24f83269af7f6055c2ed2130cf0e17142aa6d40ea4c7",
+      "fold_3_traditional_models.joblib": "b90fc92d25a9d3253aaf39def9c02ab02bd1f74843951772959f0f7218748cc0",
+      "saved_run/MSformer3DMLP/fold_4/preprocessors.joblib": "ca45fb70c8e2137d3188ed3b56d5cf912e717e67a5478224a35cee2afc775a35",
+      "concat_head_fold_4.pth": "d9eb81129b35e9ea300c6a047689b8d1e60d3ca054527ede39861f2ea68dc308",
+      "fold_4_traditional_models.joblib": "cb877d7db9f8c9244cc625b9544a3e469cc6fdf860d5977431db2daf4e130b84",
+      "saved_run/MSformer3DMLP/fold_5/preprocessors.joblib": "fa4c52636bc824e5585e48b999ddb6cf214a01190e4d34793ce3c63bd4277664",
+      "concat_head_fold_5.pth": "fb94970dcc02230dac65967734dde5a4e6d991a7bb2b0eadf6cfbf6a352c5502",
+      "fold_5_traditional_models.joblib": "7976997ab41bcb9867559b9978e5f0afb1ebb8153ca2f1f0ddbb2b64299e38a1"
+    },
+    "base_run_dir": "/root/autodl-tmp/concat_experiment/original_model",
+    "original_25_loaded_from_portable_run": false,
+    "feature_extraction": "Existing frozen test cache supplied; no ChemBERTa or RDKit recomputation",
     "fit_or_parameter_updates_performed": false,
-    "elapsed_seconds": 29.84133063070476
+    "source_inputs_preserved": true,
+    "elapsed_seconds": 31.70089779794216
   },
   "original_archive_sha256_verification": {
     "files": 32,
@@ -57,16 +146,44 @@
     "all_passed": true
   },
   "posthoc_independent_checks": {
-    "passed": 94,
-    "total": 94
+    "passed": 90,
+    "total": 90
   },
   "conformer_independent_checks": {
-    "passed": 47,
-    "total": 47
+    "saved_candidate_replay_passed": true,
+    "max_abs_candidate_error": 9.536743217353205e-08,
+    "tolerance": 2e-05
   },
-  "word_scientific_and_format_object_checks": {
-    "passed": 444,
-    "total": 444
+  "training_policy": "Original25 and five preprocessors fixed; five new MLPs use seed1024; seven conventional saved models reused; new SLSQP fitted on this OOF matrix.",
+  "variant_reference": {
+    "status": "completed",
+    "configurations": [
+      "Seq-Baseline",
+      "SimpleConcat-Fusion",
+      "TabGLU-Fusion",
+      "LinearGate-Fusion",
+      "SimpleConcat-Fusion-3D",
+      "TabGLU-Fusion-3D",
+      "Tabular-Only",
+      "Conformer-Only",
+      "wo_sequence",
+      "wo_tabular",
+      "wo_spatial",
+      "wo_fusion_gate"
+    ],
+    "head_seed": 1024,
+    "feature_networks_retrained": false,
+    "traditional_regressors_refitted": false,
+    "new_heads_trained": 50,
+    "configuration_fold_heads": 60,
+    "equivalent_head_sharing": "Exact frozen checkpoint, feature, target, fold and seven-column equality required; 50 trained heads serve 60 configuration-fold slots.",
+    "source_main_metadata_sha256": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+    "summary_sha256": {
+      "variant_metrics.csv": "3d50571d5b05b31af0aef9d5f4a1bdabfb0beb767e21ab1702218aa719bd9c59",
+      "section31_fusion_summary.csv": "381ea7ba2ad83c92aca84ce6e251eeff14fc861cb8639161b41d9ab71091715c",
+      "section34_ablation_summary.csv": "eb4565c7ee7f326f88a826dd6268bdb2575c444634ddd9715a4950aee41ea658"
+    },
+    "interpretation": "No claim that the full model wins all metrics: w/o Sequence has lower test RMSE, while the full model has lower test MAE."
   },
-  "training_policy": "Original 25 networks and matching preprocessing reused; downstream five MLPs, seven regressors per fold and SLSQP refitted."
+  "seed_selection_after_validation_test_inspection": true
 }

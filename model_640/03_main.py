@@ -178,11 +178,12 @@ def run(args):
 
         x_train, _ = extract('train', tr)
         y_scaled = transformer.transform(y[tr].reshape(-1, 1)).ravel()
-        head_seed = args.head_seed + fold
+        head_seed = args.head_seed
         head = fit_head(x_train, y_scaled, head_seed, base.Config.DEVICE,
                         epochs=args.head_epochs, batch_size=args.head_batch_size)
         torch.save({'state_dict': {k: v.detach().cpu() for k, v in head.state_dict().items()},
                     'architecture': [640, 256, 128, 1], 'fold': fold, 'seed': head_seed,
+                    'head_seed_rule': 'fixed_per_fold',
                     'epochs': args.head_epochs, 'base_seed_order': list(base.Config.SEEDS)},
                    output / f'concat_head_fold_{fold}.pth')
         classical = [clone(est).fit(x_train, y_scaled) for est in base.make_ml_pipelines()]
@@ -204,7 +205,8 @@ def run(args):
                 sums[split] += candidates / 5
                 old_sums[split] += old.mean(axis=1) / 5
         fold_records.append({'fold': fold, 'selected_epochs': selected_epochs,
-                             'head_seed': head_seed, 'head_epochs': args.head_epochs,
+                             'head_seed': head_seed, 'head_seed_rule': 'fixed_per_fold',
+                             'head_epochs': args.head_epochs,
                              'outer_train_size': len(tr), 'outer_oof_size': len(oo)})
         del networks, head, classical, x_train
         gc.collect()
@@ -252,8 +254,12 @@ def run(args):
     (output / 'model_identity.json').write_text(json.dumps(identity, indent=2), encoding='utf-8')
     metadata = {**identity, 'architecture': [640, 256, 128, 1], 'hidden_activations': 'BatchNorm1d + GELU',
                 'base_seeds': list(base.Config.SEEDS), 'head_seed_base': args.head_seed,
+                'head_seed': args.head_seed, 'head_seed_rule': 'fixed_per_fold',
                 'head_epochs_fixed': args.head_epochs, 'head_batch_size': args.head_batch_size,
+                'head_learning_rate': 3e-4, 'head_weight_decay': 1e-2,
                 'base_run_dir': str(Path(args.base_run_dir).resolve()) if args.base_run_dir else None,
+                'feature_networks_retrained': not bool(args.base_run_dir),
+                'traditional_regressors_refitted': True,
                 'trained_base_models_saved': not bool(args.base_run_dir),
                 'traditional_models_saved': args.save_ml_models,
                 'base_prediction_parity_max_abs_error': parity,
@@ -277,7 +283,8 @@ def main():
     p.add_argument('--device', choices=['cpu', 'cuda'])
     p.add_argument('--head-epochs', type=int, default=50)
     p.add_argument('--head-batch-size', type=int, default=64)
-    p.add_argument('--head-seed', type=int, default=20261120)
+    p.add_argument('--head-seed', type=int, default=1024,
+                   help='One fixed seed used by the new 640-dimensional MLP in every fold')
     args = p.parse_args()
     run(args)
 

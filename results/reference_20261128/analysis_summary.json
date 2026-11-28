@@ -1,0 +1,122 @@
+{
+  "main_metadata_sha256": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+  "posthoc_checks": {
+    "passed": 90,
+    "total": 90
+  },
+  "williams": {
+    "scope": "10-dimensional physicochemical-descriptor coverage diagnostic",
+    "prediction_residuals": "Candidate OOF predictions combined using weights fitted on the same OOF matrix; not an independent meta-model evaluation. Test residuals use saved Dynamic-SLSQP predictions.",
+    "n_train": 11454,
+    "n_test": 1432,
+    "design_dimension_with_intercept": 11,
+    "leverage_threshold_3p_over_n": 0.002881089575694081,
+    "oof_residual_sd": 0.458397541657823,
+    "train_high_leverage": 492,
+    "test_high_leverage": 50,
+    "train_abs_standardized_residual_gt_3": 205,
+    "test_abs_standardized_residual_gt_3": 17,
+    "descriptor_names": [
+      "MW",
+      "MolLogP",
+      "TPSA",
+      "HBD",
+      "HBA",
+      "RotB",
+      "AromaticRings",
+      "FractionCSP3",
+      "BertzCT",
+      "Heteroatoms"
+    ],
+    "descriptor_source": "exact main-run raw physical feature archive",
+    "rdkit_version": "2026.03.2",
+    "descriptor_values_sha256": {
+      "train": "48d229dcdc1216061eefaba450fbf1601dbc07fc12cd6ac5c9716f12f797b30e",
+      "test": "67bee5556320f34c2a266664961827ac68c7ef184224671aec6c2a37b151143d"
+    },
+    "interpretation_limit": "This is not an exact hat-matrix applicability domain for the nonlinear ensemble."
+  },
+  "conformer": {
+    "model": "Dynamic-SLSQP",
+    "deep_candidate": "ConcatMLP-640",
+    "architecture": [
+      640,
+      256,
+      128,
+      1
+    ],
+    "feature_networks_retrained": false,
+    "recovered_estimators": [
+      {
+        "fold": 1,
+        "head_recovered": false,
+        "traditional_recovered": false
+      },
+      {
+        "fold": 2,
+        "head_recovered": false,
+        "traditional_recovered": false
+      },
+      {
+        "fold": 3,
+        "head_recovered": false,
+        "traditional_recovered": false
+      },
+      {
+        "fold": 4,
+        "head_recovered": false,
+        "traditional_recovered": false
+      },
+      {
+        "fold": 5,
+        "head_recovered": false,
+        "traditional_recovered": false
+      }
+    ],
+    "replay_max_candidate_error": 9.536743217353205e-08,
+    "selection_seed": 20261031,
+    "max_molecules": 20,
+    "min_rotatable_bonds": 6,
+    "max_conformers": 10,
+    "conformer_seed": "42 + test row index",
+    "threads": 4,
+    "embedding": "ETKDGv3; maxIterations=1000; pruneRmsThresh=0.5; useRandomCoords=True",
+    "optimization": "MMFF94s if available, else UFF; maxIters=500; finite-energy valid descriptors retained",
+    "selected_molecules_with_two_or_more_valid_conformers": 20,
+    "total_valid_conformers": 193,
+    "mean_within_molecule_prediction_sd": 0.02502229822488517,
+    "median_within_molecule_prediction_range": 0.050321738309665465,
+    "candidate_names": [
+      "ConcatMLP-640",
+      "Ridge",
+      "Bayesian Ridge",
+      "ElasticNet",
+      "HGBR",
+      "RF",
+      "ET",
+      "KNN"
+    ],
+    "weights": [
+      0.470010572742618,
+      0.064884969607431,
+      0.0668719034696013,
+      0.0638521975932975,
+      0.040555955577206,
+      0.0284219174141903,
+      0.0437353012389426,
+      0.2216671823567127
+    ],
+    "main_run_metadata_sha256": "dbdc5222cad08e19abf0689a1ea5ff385b65614dd531a5aacfda5bc1646c6bc5",
+    "code_sha256": {
+      "main_model.py": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+      "concat_head.py": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2"
+    },
+    "interpretation": "Computational sensitivity under the specified conformer protocol; not experimental conformer validation."
+  },
+  "conformer_replay": {
+    "success": true,
+    "max_abs_candidate_error": 9.536743217353205e-08,
+    "tolerance": 2e-05
+  },
+  "scientific_scope": "Computational sensitivity and descriptor-coverage diagnostics on the inspected fixed split."
+}
