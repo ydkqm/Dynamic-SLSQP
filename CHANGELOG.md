@@ -1,5 +1,10 @@
 # Changelog
 
+## 2 December 2026: skip 3D scaling for invalid conformers
+
+- Apply the existing fold scaler only to valid 3D rows. Invalid rows enter the network with zero continuous descriptors and the original validity flag.
+- Matched the original model inputs and verified identical saved-model predictions under both preprocessing paths for the fixed validation and test splits.
+
 ## 28 November 2026: fixed seed1024 for the new 640-dimensional MLP
 
 - Kept the original25 feature networks, matching preprocessing and fitted seven-regressor models unchanged.

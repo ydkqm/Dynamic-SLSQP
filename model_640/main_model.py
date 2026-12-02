@@ -478,12 +478,11 @@ def extract_features_predictions(loader, models, label_transformer):
 
 def transform_data(raw_data, indices, phys_scaler, desc3d_scaler):
     chem, phys, maccs, fp, desc3d = raw_data
-    transformed_desc = desc3d.copy()
-    # Standardize only the 22 continuous descriptors; preserve the final validity flag.
-    transformed_desc[:, :22] = desc3d_scaler.transform(desc3d[:, :22])
-    # A failed conformer is represented by a zero hidden input plus an explicit
-    # validity flag, rather than by standardized artificial zero descriptors.
-    transformed_desc[desc3d[:, -1] < 0.5, :22] = 0.0
+    transformed_desc = np.zeros_like(desc3d)
+    transformed_desc[:, -1] = desc3d[:, -1]
+    valid = desc3d[:, -1] >= 0.5
+    if np.any(valid):
+        transformed_desc[valid, :22] = desc3d_scaler.transform(desc3d[valid, :22])
     return (
         chem[indices],
         phys_scaler.transform(phys[indices]),

@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 for _key in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
     os.environ[_key] = '1'
@@ -29,6 +29,7 @@ import pandas as pd
 import torch
 from sklearn.base import clone
 from sklearn.model_selection import KFold
+from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 import main_model as base
@@ -53,6 +54,32 @@ def fixture_estimators():
     for model in models[4:6]:
         model.set_params(model__n_estimators=3, model__max_depth=2, model__n_jobs=1)
     return models
+
+
+class ThreeDimensionalPreprocessingTests(unittest.TestCase):
+    def test_invalid_3d_rows_bypass_transform_and_keep_zeros(self):
+        continuous = np.array([[0.] * 22, [2.] * 22, [0.] * 22, [4.] * 22], dtype=np.float32)
+        flags = np.array([0, 1, 0, 1], dtype=np.float32)
+        desc3d = np.column_stack((continuous, flags))
+        simple = np.arange(4, dtype=np.float32).reshape(-1, 1)
+        raw = (simple, simple, simple, simple, desc3d)
+        phys_scaler = StandardScaler().fit(simple)
+        fitted = StandardScaler().fit(continuous[flags == 1])
+        desc_scaler = Mock(wraps=fitted)
+        indices = np.array([3, 0, 1, 2])
+        result = base.transform_data(raw, indices, phys_scaler, desc_scaler)[4]
+
+        desc_scaler.transform.assert_called_once()
+        np.testing.assert_array_equal(desc_scaler.transform.call_args.args[0], continuous[flags == 1])
+        expected = fitted.transform(continuous)
+        expected[flags == 0] = 0
+        np.testing.assert_array_equal(result, np.column_stack((expected, flags))[indices])
+
+        desc_scaler.reset_mock()
+        invalid_raw = (*raw[:4], np.zeros_like(desc3d))
+        result = base.transform_data(invalid_raw, indices, phys_scaler, desc_scaler)[4]
+        desc_scaler.transform.assert_not_called()
+        np.testing.assert_array_equal(result, np.zeros_like(desc3d))
 
 
 class CurrentModelReleaseTests(unittest.TestCase):

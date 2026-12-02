@@ -185,5 +185,39 @@
     },
     "interpretation": "No claim that the full model wins all metrics: w/o Sequence has lower test RMSE, while the full model has lower test MAE."
   },
-  "seed_selection_after_validation_test_inspection": true
+  "seed_selection_after_validation_test_inspection": true,
+  "preprocessing_revision_20261202": {
+    "date": "2026-12-02",
+    "head_seed": 1024,
+    "revised_main_model_sha256": "794bbb3ebfa0de987d8c2049b80fc66a03f2a67cf889bce9fc7a844007a46d2f",
+    "original_main_model_sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+    "rule": "The saved 3D standardizer is fitted on valid training rows and applied only to valid rows. Invalid conformers enter the model with zero continuous descriptors and the original validity flag.",
+    "release_checks_passed": 11,
+    "exact_input_checks": {
+      "folds": 5,
+      "splits": [
+        "train",
+        "val",
+        "test"
+      ],
+      "fold_split_pairs": 15
+    },
+    "local_saved_model_comparison": {
+      "val": {
+        "samples": 1432,
+        "invalid_3d_samples": 5,
+        "max_abs_ab_final_difference": 0.0,
+        "max_abs_ab_candidate_difference": 0.0,
+        "max_abs_replay_vs_archived_final_difference": 7.092893004578826e-05
+      },
+      "test": {
+        "samples": 1432,
+        "invalid_3d_samples": 1,
+        "max_abs_ab_final_difference": 0.0,
+        "max_abs_ab_candidate_difference": 0.0,
+        "max_abs_replay_vs_archived_final_difference": 1.4653185914426103e-05
+      }
+    },
+    "source_results": "Existing historical experiment outputs and their source records are preserved."
+  }
 }

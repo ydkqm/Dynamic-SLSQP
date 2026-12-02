@@ -28,11 +28,14 @@
       ]
     },
     "model_640/main_model.py": {
-      "sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
-      "source": "Unchanged scientific source used for the 2026-11-27 downstream refit with original 25 networks frozen; code/main_model.py",
-      "scientific_code_changed": false,
+      "sha256": "794bbb3ebfa0de987d8c2049b80fc66a03f2a67cf889bce9fc7a844007a46d2f",
+      "source": "Original verified source with the 2026-12-02 3D transform revision.",
+      "scientific_code_changed": true,
       "source_sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
-      "format_note": "Git release uses LF line endings; parsed Python source is identical to the verified execution source."
+      "format_note": "The recorded source hash identifies the original experiment code.",
+      "changes": [
+        "Transform only valid 3D rows and keep all other rows zero."
+      ]
     },
     "model_640/concat_head.py": {
       "sha256": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2",
@@ -507,5 +510,39 @@
       "paired_test_bootstrap.json": "32b301f1c80c9f146eafee8e1e4deb9dc00d4917c64a4b0ccbaa434a8574dece",
       "paired_test_bootstrap_CI.csv": "8ab208a4d224a3eb6af0190043f78e75a0817fcb73f91fd062891587774ded28"
     }
+  },
+  "preprocessing_revision_20261202": {
+    "date": "2026-12-02",
+    "head_seed": 1024,
+    "revised_main_model_sha256": "794bbb3ebfa0de987d8c2049b80fc66a03f2a67cf889bce9fc7a844007a46d2f",
+    "original_main_model_sha256": "f40b5c24eded698ca0b02c7c4a6264646a19afa36c06d0fd85c40c881d3e383e",
+    "rule": "The saved 3D standardizer is fitted on valid training rows and applied only to valid rows. Invalid conformers enter the model with zero continuous descriptors and the original validity flag.",
+    "release_checks_passed": 11,
+    "exact_input_checks": {
+      "folds": 5,
+      "splits": [
+        "train",
+        "val",
+        "test"
+      ],
+      "fold_split_pairs": 15
+    },
+    "local_saved_model_comparison": {
+      "val": {
+        "samples": 1432,
+        "invalid_3d_samples": 5,
+        "max_abs_ab_final_difference": 0.0,
+        "max_abs_ab_candidate_difference": 0.0,
+        "max_abs_replay_vs_archived_final_difference": 7.092893004578826e-05
+      },
+      "test": {
+        "samples": 1432,
+        "invalid_3d_samples": 1,
+        "max_abs_ab_final_difference": 0.0,
+        "max_abs_ab_candidate_difference": 0.0,
+        "max_abs_replay_vs_archived_final_difference": 1.4653185914426103e-05
+      }
+    },
+    "source_results": "Existing historical experiment outputs and their source records are preserved."
   }
 }
