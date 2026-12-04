@@ -6,24 +6,26 @@ Dynamic-SLSQP predicts mouse intravenous acute toxicity on the pLD₅₀ scale. 
 
 The original feature networks combine ChemBERTa representations, two-dimensional molecular features and three-dimensional conformer descriptors. They were previously trained using five folds and five random seeds: 42, 1024, 2026, 8888 and 9999. Their training epochs had already been selected using internal stopping sets. The current workflow loads those saved networks and the matching preprocessing objects, verifies the fold indices and original predictions, and keeps the networks fixed. It does not repeat the original epoch search or update the original network parameters.
 
-In each round, the five 128-dimensional representations form a 640-dimensional vector for one new 640→256→128→1 MLP and, independently, seven regression models: RidgeCV, BayesianRidge, ElasticNetCV, histogram gradient boosting, random forest, extra trees, and K-nearest neighbors. These downstream predictors are fitted using only that round's training portion.
+In each round, the five 128-dimensional representations form a 640-dimensional vector for one new 640→256→128→1 MLP and, independently, seven regression models: Ridge, Bayesian Ridge, ElasticNet, histogram gradient boosting, random forest, extra trees, and K-nearest neighbors. These downstream predictors are fitted using only that round's training portion.
 
 The 3D standardizer is fitted on training molecules with valid conformers and applied only to their 22 continuous descriptor channels and to the same channels of other molecules with valid conformers. Invalid conformers bypass the transform and enter the model with 22 zero descriptors. The final validity flag retains its original value.
 
-The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW, with a learning rate of 3 × 10⁻⁴, weight decay of 1 × 10⁻², batch size of 64 and 50 training epochs per fold. Its default random seed is 1024, used unchanged in each of the five folds. The original feature-network seeds remain 42, 1024, 2026, 8888 and 9999. The seven regressors retain their existing fitting procedures and parameters; KNN predicts from its stored training samples and distance-weighted neighbours.
+The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW, with a learning rate of 3 × 10⁻⁴, weight decay of 1 × 10⁻², batch size of 64 and 50 training epochs per fold. Its default random seed is 1024, used unchanged in each of the five folds. The original feature-network seeds remain 42, 1024, 2026, 8888 and 9999. KNN predicts from stored training samples using distance-weighted neighbours.
+
+Across all five folds Ridge uses a fixed regularization strength of `453.48785081285916`. ElasticNet uses a fixed overall strength of `0.0059316562159696905` and an L1 mixing ratio of `0.1`. Each fixed strength is the median of the corresponding five fold-selected strengths in the previous training run.
 
 All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a validation, test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
 
-The current reference uses seed 1024 for the five new MLPs and newly fitted SLSQP weights. The original 25 feature networks, their preprocessors and the fitted seven-regressor models are reused; the seven conventional candidate columns are unchanged from the verified seed-42 run. Seed 1024 was selected after inspecting the fixed validation and test results for seeds 42, 1024, 2026, 8888 and 9999. These fixed-split results are therefore exploratory. The [selection record](results/reference_20261128/selection_record.json), [all five seed results](results/reference_20261128/per_seed_metrics.csv) and [across-seed summary](results/reference_20261128/summary_mean_std.csv) are retained.
+The 4 December 2026 reference keeps the original feature networks, preprocessors, seed-1024 MLPs and five other conventional candidate columns. Ridge and ElasticNet were fitted again on each fold with the fixed settings above. SLSQP weights were then fitted to the eight updated out-of-fold prediction columns. The earlier MLP seed comparison is documented in the [selection record](results/reference_20261128/selection_record.json).
 
 | Split | MSE | MAE | RMSE | R² |
 |---|---:|---:|---:|---:|
-| Validation | 0.1980830742 | 0.2943759694 | 0.4450652472 | 0.6300890382 |
-| Test | 0.2050754954 | 0.3072608773 | 0.4528526200 | 0.6117120851 |
+| Validation | 0.1980840980 | 0.2943761518 | 0.4450663973 | 0.6300871264 |
+| Test | 0.2050772080 | 0.3072621824 | 0.4528545109 | 0.6117088425 |
 
 These metrics were recomputed from the saved seed-1024 candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
 
-The [reference summaries](results/reference_20261128/) include the complete metric tables, SLSQP weights, seed repetitions and aggregate analysis diagnostics.
+The [12.4 reference summaries](results/reference_20261204/) contain the updated metrics and SLSQP weights. [Previous summaries](results/reference_20261128/) document the per-fold selection protocol and historical seed comparison.
 
 ## Setup and data
 
@@ -63,19 +65,19 @@ See [model_640/README.md](model_640/README.md) for training details, saved artif
 
 ## Same-matrix prediction strategy comparison
 
-ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 11 epochs.
+ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 14 epochs.
 
 | Strategy | Validation RMSE | Test RMSE |
 |---|---:|---:|
 | ConcatMLP-640 | 0.4459236376 | 0.4544492962 |
-| Static-7ML | 0.4483879150 | 0.4539946984 |
-| Dynamic-SLSQP | 0.4450652472 | 0.4528526200 |
+| Static-7ML | 0.4483898887 | 0.4539985493 |
+| Dynamic-SLSQP | 0.4450663973 | 0.4528545109 |
 | MLP-mean | 0.4462096036 | 0.4539245502 |
-| Cross-Attention | 0.4453948811 | 0.4528894224 |
+| Cross-Attention | 0.4454423286 | 0.4527752173 |
 
-Attention stopping on OOF rows is not strict nested validation. These fixed-split differences do not by themselves establish statistical significance.
+Dynamic-SLSQP had the lowest validation RMSE and Cross-Attention had the lowest test RMSE on this fixed split. The attention training duration was selected from the training candidate matrix. These fixed-split differences do not by themselves establish statistical significance.
 
-A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
+A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. A saved run with replacement Ridge and ElasticNet models may share the other model artifacts from an earlier run. Supply `--shared-artifacts-run-dir` if that earlier run was moved. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
 
 ## Verification
 

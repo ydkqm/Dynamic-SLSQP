@@ -1,0 +1,160 @@
+{
+  "variants": [
+    {
+      "configuration": "Conformer-Only",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 4.76837158203125e-06,
+        "val": 2.0027160640978536e-06,
+        "test": 1.6212463371800823e-06
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "LinearGate-Fusion",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.9073486328125e-06,
+        "val": 6.675720216620107e-07,
+        "test": 5.72204590376657e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "Seq-Baseline",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 2.384185791015625e-06,
+        "val": 8.106231690341303e-07,
+        "test": 8.583068833445395e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "SimpleConcat-Fusion",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.9073486328125e-06,
+        "val": 6.198883055752447e-07,
+        "test": 6.675720216620107e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "SimpleConcat-Fusion-3D",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.430511474609375e-06,
+        "val": 6.675720207738323e-07,
+        "test": 7.629394533914535e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "TabGLU-Fusion",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.9073486328125e-06,
+        "val": 6.675720216620107e-07,
+        "test": 7.152557373046875e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "TabGLU-Fusion-3D",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.9073486328125e-06,
+        "val": 6.675720212179215e-07,
+        "test": 6.198883055752447e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "Tabular-Only",
+      "section": "section31_fusion",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.430511474609375e-06,
+        "val": 6.675720216620107e-07,
+        "test": 7.629394538355427e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "wo_fusion_gate",
+      "section": "section34_ablation",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": null,
+      "refit_reused_from_verified_duplicate": "SimpleConcat-Fusion-3D"
+    },
+    {
+      "configuration": "wo_sequence",
+      "section": "section34_ablation",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 1.430511474609375e-06,
+        "val": 6.675720216620107e-07,
+        "test": 7.629394529473643e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    },
+    {
+      "configuration": "wo_spatial",
+      "section": "section34_ablation",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": null,
+      "refit_reused_from_verified_duplicate": "LinearGate-Fusion"
+    },
+    {
+      "configuration": "wo_tabular",
+      "section": "section34_ablation",
+      "fixed_regularization_metadata_verified": true,
+      "unchanged_columns_bitwise_verified": true,
+      "unmodified_1024_regressor_replay_max_abs_error": {
+        "train": 2.6226043701171875e-06,
+        "val": 9.059906012076624e-07,
+        "test": 7.629394529473643e-07
+      },
+      "refit_reused_from_verified_duplicate": null
+    }
+  ],
+  "maximum_archived_MLP_replay_abs_error": 4.76837158203125e-06,
+  "elasticnet_iterations_at_5000_limit": [
+    [
+      "LinearGate-Fusion",
+      "5"
+    ],
+    [
+      "wo_sequence",
+      "1"
+    ],
+    [
+      "wo_sequence",
+      "2"
+    ],
+    [
+      "wo_spatial",
+      "5"
+    ]
+  ],
+  "valid": true
+}

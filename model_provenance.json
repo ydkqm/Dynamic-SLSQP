@@ -544,5 +544,45 @@
       }
     },
     "source_results": "Existing historical experiment outputs and their source records are preserved."
+  },
+  "current_reference_20261204": {
+    "date": "2026-12-04",
+    "reference": "results/reference_20261204",
+    "fixed_regularization": {
+      "scope": "same_across_folds",
+      "Ridge": {
+        "alpha": 453.48785081285916
+      },
+      "ElasticNet": {
+        "alpha": 0.0059316562159696905,
+        "l1_ratio": 0.1
+      }
+    },
+    "selection_history": "Median of the five archived fold-selected strengths. Retrospective sensitivity analysis.",
+    "mlp_seed": 1024,
+    "reused_original_feature_networks": 25,
+    "refitted_candidates": [
+      "Ridge",
+      "ElasticNet"
+    ],
+    "unchanged_prediction_columns": [
+      "ConcatMLP_640",
+      "Bayes",
+      "GBR",
+      "RF",
+      "ET",
+      "KNN"
+    ],
+    "artifact_sha256": {
+      "run_metadata.json": "619aa22c8e758f9fac0aa318bef2b8c2f0cbf87bf6b9d75ae624e0493e3422c2",
+      "model_metrics.csv": "1833e8c41f7e169e0dda278691a099c4ec635d5cb84d3e4134115134d7778fec",
+      "dynamic_weights.csv": "b45a3f04cdf705ac9a0b62bf0404287735afd1d12acfea32e959039244234e07",
+      "cross_fitted_arrays.npz": "c65310ad3f6a8e31bd6a4032b2fb213e613750110f042b4ffd4919d19ca31d94"
+    },
+    "code_sha256": {
+      "03_main.py": "148b0cc87c803fbf72ea24c821317624935026d63f7b011ffb1fba5480324b63",
+      "fixed_regularization.py": "41a5bbf54519f12b11cf7482ebe20427ad9a367dfe2d7cb298dccea85e082c48",
+      "predict_new.py": "dadd2b8a22f1dcedc923bffbeab4f53e231fd3026c983f5dba8f84f50941882b"
+    }
   }
 }

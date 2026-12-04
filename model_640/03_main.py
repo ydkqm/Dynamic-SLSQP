@@ -4,8 +4,9 @@ Each fold first fits five independent 576->256->128 seed networks, or reuses
 their verified original saved checkpoints. Their encoders are frozen. The
 five 128-dimensional features are concatenated for each molecule. A new
 640->256->128->1 MLP and seven traditional regressors are fitted independently
-on that outer fold's training subset. OOF candidates fit one SLSQP weight
-vector; fixed validation/test predictions are fold-averaged and weighted.
+on that outer fold's training subset. Ridge and ElasticNet use fold-invariant
+regularization settings. OOF candidates fit one SLSQP weight vector, and
+fixed validation/test predictions are fold-averaged and weighted.
 """
 import argparse
 import gc
@@ -23,6 +24,7 @@ from sklearn.model_selection import KFold, train_test_split
 
 import main_model as base
 from concat_head import fit_head, predict_head
+from fixed_regularization import fixed_regularization_metadata, make_fixed_ml_pipelines
 from run import configure_cache
 from runtime_artifacts import artifact_context, save_inner_transformer, save_preprocessors, save_neural_model
 
@@ -134,6 +136,7 @@ def run(args):
         **{split + '_input_sha256': np.asarray(sha256(data / f'{split}.csv')) for split in frames})
     fold_records = []
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
+    classical_templates = make_fixed_ml_pipelines()
     for fold, (tr, oo) in enumerate(cv.split(np.arange(n)), start=1):
         artifact_context(output, 'MSformer3DMLP', fold)
         if args.base_run_dir:
@@ -186,7 +189,7 @@ def run(args):
                     'head_seed_rule': 'fixed_per_fold',
                     'epochs': args.head_epochs, 'base_seed_order': list(base.Config.SEEDS)},
                    output / f'concat_head_fold_{fold}.pth')
-        classical = [clone(est).fit(x_train, y_scaled) for est in base.make_ml_pipelines()]
+        classical = [clone(est).fit(x_train, y_scaled) for est in classical_templates]
         if args.save_ml_models:
             joblib.dump(classical, output / f'fold_{fold}_traditional_models.joblib', compress=3)
         for split, indices in [('train', oo), ('val', np.arange(counts['val'])),
@@ -260,6 +263,7 @@ def run(args):
                 'base_run_dir': str(Path(args.base_run_dir).resolve()) if args.base_run_dir else None,
                 'feature_networks_retrained': not bool(args.base_run_dir),
                 'traditional_regressors_refitted': True,
+                'fixed_regularization': fixed_regularization_metadata(),
                 'trained_base_models_saved': not bool(args.base_run_dir),
                 'traditional_models_saved': args.save_ml_models,
                 'base_prediction_parity_max_abs_error': parity,

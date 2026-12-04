@@ -32,6 +32,19 @@ def extract_concat_features(data, models):
     return features
 
 
+def load_traditional_models(root, shared, fold, replace):
+    models = list(joblib.load(shared / f'fold_{fold}_traditional_models.joblib'))
+    if len(models) != 7:
+        raise ValueError('Expected seven traditional models')
+    if replace:
+        fixed = joblib.load(root / f'fold_{fold}_fixed_regressors.joblib')
+        if not isinstance(fixed, (list, tuple)) or len(fixed) != 2 or not all(
+                callable(getattr(model, 'predict', None)) for model in fixed):
+            raise ValueError('Expected fitted Ridge and ElasticNet replacements, in that order')
+        models[0], models[2] = fixed
+    return models
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run-dir', required=True)
@@ -39,6 +52,7 @@ def main():
     p.add_argument('--output-csv', required=True)
     p.add_argument('--cache-dir', required=True)
     p.add_argument('--base-run-dir', help='Override original base run if it was moved')
+    p.add_argument('--shared-artifacts-run-dir', help='Override the saved models used by the fixed-parameter run')
     p.add_argument('--smiles-col', default='Canonical SMILES')
     p.add_argument('--device', choices=['cpu', 'cuda'])
     p.add_argument('--strategy', choices=['concatmlp', 'dynamic'], default='dynamic',
@@ -52,7 +66,16 @@ def main():
         raise FileNotFoundError('Traditional models were not saved; train with --save-ml-models')
     if args.device:
         base.Config.DEVICE = torch.device(args.device)
-    original = Path(args.base_run_dir or meta.get('base_run_dir') or root).resolve()
+    shared_archive = meta.get('shared_artifacts_run_dir')
+    if args.shared_artifacts_run_dir and not shared_archive:
+        p.error('--shared-artifacts-run-dir requires a run that uses shared artifacts')
+    shared = root
+    if shared_archive:
+        shared = (Path(args.shared_artifacts_run_dir) if args.shared_artifacts_run_dir
+                  else root / shared_archive).resolve()
+        if not shared.is_dir():
+            raise FileNotFoundError(f'Shared archive not found: {shared}. Set --shared-artifacts-run-dir.')
+    original = Path(args.base_run_dir or (shared if shared_archive else meta.get('base_run_dir') or root)).resolve()
     target = Path(args.output_csv)
     if target.exists():
         raise FileExistsError(f'Refusing to overwrite {target}')
@@ -77,7 +100,7 @@ def main():
             raise ValueError('Invalid saved ensemble weights')
     total = np.zeros((len(smiles), 8 if args.strategy == 'dynamic' else 1), dtype=float)
     for fold in range(1, 6):
-        prep = joblib.load(root / 'saved_run' / 'MSformer3DMLP' / f'fold_{fold}' / 'preprocessors.joblib')
+        prep = joblib.load(shared / 'saved_run' / 'MSformer3DMLP' / f'fold_{fold}' / 'preprocessors.joblib')
         data = base.transform_data(raw, np.arange(len(smiles)), prep['phys_scaler'], prep['desc_scaler'])
         rec = next(r for r in meta['folds'] if int(r['fold']) == fold)
         models = []
@@ -89,16 +112,14 @@ def main():
             net.eval()
             models.append(net)
         features = extract_concat_features(data, models)
-        checkpoint = torch.load(root / f'concat_head_fold_{fold}.pth', map_location=base.Config.DEVICE, weights_only=True)
+        checkpoint = torch.load(shared / f'concat_head_fold_{fold}.pth', map_location=base.Config.DEVICE, weights_only=True)
         if checkpoint.get('fold') != fold or checkpoint['architecture'] != [640, 256, 128, 1] or checkpoint['base_seed_order'] != meta['base_seeds']:
             raise ValueError('Saved 640-MLP or seed order is inconsistent')
         head = ConcatMLP().to(base.Config.DEVICE)
         head.load_state_dict(checkpoint['state_dict'])
         predictions = [predict_head(head, features, prep['label_transformer'], base.Config.DEVICE)]
         if args.strategy == 'dynamic':
-            heads = joblib.load(root / f'fold_{fold}_traditional_models.joblib')
-            if len(heads) != 7:
-                raise ValueError('Expected seven traditional models')
+            heads = load_traditional_models(root, shared, fold, bool(shared_archive))
             predictions.extend(base.predict_ml_pld50(m, features, prep['label_transformer']) for m in heads)
         candidates = np.column_stack(predictions)
         if candidates.shape != total.shape or not np.isfinite(candidates).all():

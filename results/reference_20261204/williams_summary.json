@@ -1,0 +1,28 @@
+{
+  "scope": "10-dimensional physicochemical-descriptor coverage diagnostic",
+  "prediction_residuals": "Candidate OOF predictions combined using weights fitted on the same OOF matrix; not an independent meta-model evaluation. Test residuals use saved Dynamic-SLSQP predictions.",
+  "n_train": 11454,
+  "n_test": 1432,
+  "design_dimension_with_intercept": 11,
+  "leverage_threshold_3p_over_n": 0.002881089575694081,
+  "oof_residual_sd": 0.4583982614743611,
+  "train_high_leverage": 492,
+  "test_high_leverage": 50,
+  "train_abs_standardized_residual_gt_3": 205,
+  "test_abs_standardized_residual_gt_3": 17,
+  "descriptor_names": [
+    "MW",
+    "MolLogP",
+    "TPSA",
+    "HBD",
+    "HBA",
+    "RotB",
+    "AromaticRings",
+    "FractionCSP3",
+    "BertzCT",
+    "Heteroatoms"
+  ],
+  "descriptor_source": "exact main-run raw physical feature archive",
+  "rdkit_version": "2026.03.2",
+  "interpretation_limit": "This is not an exact hat-matrix applicability domain for the nonlinear ensemble."
+}

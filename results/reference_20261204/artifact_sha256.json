@@ -1,0 +1,21 @@
+{
+  "README.md": "81820b291b75f0d3a2f1ce4d1d3d47612b4a45160ac78077630257662d421ac2",
+  "attention_protocol.json": "99f80a74f3cf3e5068fafb11716a96f25c053aefc9cf8628d0ad22cfb34042d6",
+  "baseline_metrics.csv": "90fc19bb436e6195d3f7e966966c95a54ce3ad77ad621cefc8ba78226fabc28f",
+  "cliff_metrics.csv": "59d8ec3bc4884295d3b1f4fc9ad6106dce702386a353382432f02429e97903fc",
+  "conformer_summary.json": "3d728199747fd53d424427cf11f0b12bab3ee615ba4a6e3e67831ddc3470d0dc",
+  "dynamic_weights.csv": "b0e77f7741b42c3844daf4817b92c939dda049ecef8e451915fde42400d6baef",
+  "fold_regularization.csv": "402f26b9a1c4d2d2d1db29140fb4c85ca2a6a389c1ad8b9f815b6c162c46ec67",
+  "literature_benchmark_metrics.csv": "51fc96f317c900f96f6e4642dcd6231eabd5a067e7c863ef30d96c1ff0651243",
+  "matched_3D_minus_2D.csv": "e68871241d07aff702becf88ee51c52603f205271c10f2a9fe3a8875f9a82d5f",
+  "metrics_comparison.csv": "4b57c5dc0de08164ebdf8b5c197539c6b00f1a8db57be8e6c3c88997541c4445",
+  "model_metrics.csv": "27f52539e96c6e906813fe006b26dac3862cdcf124f27f1d34c668d861db1c0e",
+  "paired_xgboost_bootstrap_ci.csv": "8297f0841d489a19f16e53b4e523fb98f483a0eb55d05cdb4d3e67c0875328ed",
+  "paired_xgboost_test_summary.json": "b1dfe80a0bd00ec7e48e1b9d17d94768158bdcf2423d14f6c43a1096ada912c4",
+  "section31_fusion_summary.csv": "83ed5cb89a7557c6f45a76c5d05871dbf827d5a32b2845e422e7cdfa06b787e5",
+  "section34_ablation_summary.csv": "8903cb4bc10afae0f20ad559141634979459d5cc60011e8af6f1fe5d53a933a0",
+  "strategy_metrics.csv": "6c0af8ec556513142187c14206ce8f50838ce59455e749b7bd73a5e31b35e5b4",
+  "variant_metrics.csv": "6044dd133bfe062d624a40ec5635535036e59cb3b851cc328242d183beea0145",
+  "variant_verification.json": "6af6b8e3a575844504168162b8ff308e866e20ac45afe763e4950c83141b4f2f",
+  "williams_summary.json": "db5a3da158e372aa2bb8bb30d5fd3b1f5e23ba0453290a0aafc30a79cfcb494f"
+}

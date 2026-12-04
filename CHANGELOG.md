@@ -1,5 +1,11 @@
 # Changelog
 
+## 4 December 2026: fixed regularization across folds
+
+- Fix the Ridge and ElasticNet regularization strengths across the five folds while fitting each fold separately.
+- Refit SLSQP on the eight candidates and Cross-Attention on the same out-of-fold matrix.
+- Add 12.4 summaries and retain the previous per-fold-selection results for reference.
+
 ## 2 December 2026: skip 3D scaling for invalid conformers
 
 - Apply the existing fold scaler only to valid 3D rows. Invalid rows enter the network with zero continuous descriptors and the original validity flag.

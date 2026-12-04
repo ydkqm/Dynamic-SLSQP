@@ -34,3 +34,5 @@ reference_results/
 !results/reference_20261128/baseline_model_comparison.csv
 !results/reference_20261128/paired_test_bootstrap.json
 !results/reference_20261128/paired_test_bootstrap_CI.csv
+
+!results/reference_20261204/

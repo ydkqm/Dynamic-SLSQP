@@ -1,0 +1,53 @@
+{
+  "model": "Cross-Attention",
+  "seed": 1024,
+  "best_epoch": 14,
+  "epochs_run": 34,
+  "model_order": [
+    "ConcatMLP_640",
+    "Ridge",
+    "Bayes",
+    "Elastic",
+    "GBR",
+    "RF",
+    "ET",
+    "KNN"
+  ],
+  "deep_branch": "ConcatMLP-640 (640 -> 256 -> 128 -> 1); identical first candidate to Dynamic-SLSQP",
+  "selection": "10% of training OOF rows for stopping; refit on all training OOF rows",
+  "limitations": "Meta stopping is not strictly nested; validation/test repeatedly inspected. All eight candidate columns are shared with the specified Dynamic-SLSQP run.",
+  "architecture": "MLP prediction -> 16-D query; all eight predictions -> 16-D keys; softmax weighted pLD50 sum",
+  "attention_dimension": 16,
+  "max_epochs": 150,
+  "patience": 20,
+  "minimum_stop_improvement": 1e-07,
+  "inner_split_seed": 20261125,
+  "inner_stop_fraction": 0.1,
+  "optimizer": "AdamW",
+  "learning_rate": 0.001,
+  "weight_decay": 0.001,
+  "batch_partition": "np.array_split(order, ceil(n/128)); unchanged original implementation",
+  "loss": "MSE divided by training-target variance; attention outputs remain in pLD50",
+  "gradient_clip_norm": 5.0,
+  "cpu_threads": 4,
+  "only_training_oof_used_for_fitting_and_epoch_selection": true,
+  "source_audit": {
+    "same_eight_candidates_as_dynamic_slsqp": true,
+    "candidate_order": [
+      "ConcatMLP_640",
+      "Ridge",
+      "Bayes",
+      "Elastic",
+      "GBR",
+      "RF",
+      "ET",
+      "KNN"
+    ],
+    "input_rows": {
+      "train": 11454,
+      "val": 1432,
+      "test": 1432
+    },
+    "first_candidate": "ConcatMLP-640; original seed-average arrays are not used"
+  }
+}
