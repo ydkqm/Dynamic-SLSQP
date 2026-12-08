@@ -14,24 +14,21 @@ The new MLP uses batch normalization, GELU, Log-Cosh loss and AdamW, with a lear
 
 Across all five folds Ridge uses a fixed regularization strength of `453.48785081285916`. ElasticNet uses a fixed overall strength of `0.0059316562159696905` and an L1 mixing ratio of `0.1`. Each fixed strength is the median of the corresponding five fold-selected strengths in the previous training run.
 
-All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a validation, test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
+All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
 
-The 4 December 2026 reference keeps the original feature networks, preprocessors, seed-1024 MLPs and five other conventional candidate columns. Ridge and ElasticNet were fitted again on each fold with the fixed settings above. SLSQP weights were then fitted to the eight updated out-of-fold prediction columns. The earlier MLP seed comparison is documented in the [selection record](results/reference_20261128/selection_record.json).
+The 8 December 2026 reference uses 11,454 training molecules and a single held-out test set of 2,864 molecules. The test set pools the two original 1,432-molecule subsets. Both subsets had been examined during MLP seed selection, so these results describe the fixed split. The 25 feature networks, the seed-1024 MLPs, the fixed Ridge and ElasticNet settings and the SLSQP ensemble weights are those of the 4 December reference.
 
-| Split | MSE | MAE | RMSE | R² |
-|---|---:|---:|---:|---:|
-| Validation | 0.1980840980 | 0.2943761518 | 0.4450663973 | 0.6300871264 |
-| Test | 0.2050772080 | 0.3072621824 | 0.4528545109 | 0.6117088425 |
+| Set | n | MSE | MAE | RMSE | R² |
+|---|---:|---:|---:|---:|---:|
+| Combined test | 2,864 | 0.2015806530 | 0.3008191671 | 0.4489773413 | 0.6215020243 |
 
-These metrics were recomputed from the saved seed-1024 candidate predictions and weights. The fixed validation and test sets had been inspected previously, so comparisons are exploratory rather than independent external validation.
-
-The [12.4 reference summaries](results/reference_20261204/) contain the updated metrics and SLSQP weights. [Previous summaries](results/reference_20261128/) document the per-fold selection protocol and historical seed comparison.
+The [December 8 experiment summaries](results/reference_20261208/) contain the combined evaluation. The [December 4 reference](results/reference_20261204/) and [earlier selection record](results/reference_20261128/selection_record.json) preserve the original reporting protocol.
 
 ## Setup and data
 
 Install a PyTorch build appropriate to your device and the packages in `model_640/requirements.txt`. Feature extraction uses the pretrained `DeepChem/ChemBERTa-77M-MTR` model, which must be available locally or downloaded on first use. Data, trained model artifacts and feature caches are not included.
 
-Place `train.csv`, `val.csv` and `test.csv` in `data/fixed/`. Each must contain `Canonical SMILES` and `mouse_intravenous_LD50`; labels must already be on the pLD₅₀ scale. The recorded split contains 11,454 training, 1,432 validation and 1,432 test molecules. The original endpoint dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025.
+Place `train.csv`, `val.csv` and `test.csv` in `data/fixed/`. Each must contain `Canonical SMILES` and `mouse_intravenous_LD50`; labels must already be on the pLD₅₀ scale. The two original held-out input files each contain 1,432 molecules. Keeping these two cache partitions preserves their original ordering and feature-generation seeds. The evaluation exports use their union as a single test set. The original endpoint dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025.
 
 Install the main-model dependencies:
 
@@ -49,7 +46,13 @@ python run.py --data-dir data/fixed --cache-dir cache/main --base-run-dir /path/
 
 `--base-run-dir` is required by the root training entry. Omitting it, or providing an empty path, is rejected before the scientific training function is called. The supplied original run must contain its 25 network checkpoints, five matching preprocessors, selected-epoch records and original prediction-parity arrays. An incompatible archive is rejected. The original networks are kept fixed; this command fits five new 640-dimensional MLPs, seven regressors per fold, and the final SLSQP weights.
 
-`--save-ml-models` saves the fitted conventional regressors required for later full-ensemble prediction and can require substantial disk space. Without it, the full eight-candidate ensemble cannot be replayed on new molecules. Preserve the original run as well as the new downstream run. The new run records that the fitted regressors were saved. Full inference requires the complete corresponding model files and successful saved-candidate replay.
+`--save-ml-models` saves the fitted conventional regressors required for later full-ensemble prediction and can require substantial disk space. Without it, the full eight-candidate ensemble cannot be replayed on new molecules. Preserve the original run as well as the new downstream run. The new run records that the fitted regressors were saved. The combined evaluation is written to `combined_test_metrics.csv`, `combined_test_predictions.csv`, `combined_test_arrays.npz` and `combined_test_provenance.json`. To export those files directly from an existing run without fitting again, run:
+
+```bash
+python model_640/combined_evaluation.py --run results/main --output results/combined_test
+```
+
+ Full inference requires the complete corresponding model files and successful saved-candidate replay.
 
 ## Predict new molecules
 
@@ -67,15 +70,15 @@ See [model_640/README.md](model_640/README.md) for training details, saved artif
 
 ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 14 epochs.
 
-| Strategy | Validation RMSE | Test RMSE |
-|---|---:|---:|
-| ConcatMLP-640 | 0.4459236376 | 0.4544492962 |
-| Static-7ML | 0.4483898887 | 0.4539985493 |
-| Dynamic-SLSQP | 0.4450663973 | 0.4528545109 |
-| MLP-mean | 0.4462096036 | 0.4539245502 |
-| Cross-Attention | 0.4454423286 | 0.4527752173 |
+| Strategy | Combined test RMSE |
+|---|---:|
+| ConcatMLP-640 | 0.4502066489 |
+| Static-7ML | 0.4512029338 |
+| Dynamic-SLSQP | 0.4489773413 |
+| MLP-mean | 0.4500836076 |
+| Cross-Attention | 0.4491237388 |
 
-Dynamic-SLSQP had the lowest validation RMSE and Cross-Attention had the lowest test RMSE on this fixed split. The attention training duration was selected from the training candidate matrix. These fixed-split differences do not by themselves establish statistical significance.
+The same 2,864 molecules are used for all five strategies. The RMSE difference between Dynamic-SLSQP and Cross-Attention is approximately 0.00015 in this comparison.
 
 A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. A saved run with replacement Ridge and ElasticNet models may share the other model artifacts from an earlier run. Supply `--shared-artifacts-run-dir` if that earlier run was moved. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
 

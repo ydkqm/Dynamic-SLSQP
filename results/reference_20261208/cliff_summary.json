@@ -1,0 +1,43 @@
+{
+  "rdkit_version": "2026.03.2",
+  "strict": {
+    "n_pairs": 14,
+    "n_unique_molecules": 25,
+    "mean_true_abs_delta": 1.8305802125714283,
+    "mean_pred_abs_delta": 0.15558036598313582,
+    "direction_accuracy": 0.7142857142857143,
+    "underestimated_fraction": 1.0,
+    "underestimated_count": 14,
+    "pair_abs_delta_mae": 1.6749998465882925,
+    "split_pair_counts": {
+      "val-val": 5,
+      "val-test": 7,
+      "test-test": 2
+    }
+  },
+  "relaxed": {
+    "n_pairs": 71,
+    "n_unique_molecules": 114,
+    "mean_true_abs_delta": 1.2311154821971833,
+    "mean_pred_abs_delta": 0.27071709095011964,
+    "direction_accuracy": 0.647887323943662,
+    "underestimated_fraction": 0.971830985915493,
+    "underestimated_count": 69,
+    "pair_abs_delta_mae": 0.9699360837818867,
+    "split_pair_counts": {
+      "val-val": 20,
+      "val-test": 36,
+      "test-test": 15
+    }
+  },
+  "replay_validation": {
+    "strict_test_pairs_match_archived": true,
+    "strict_archived_test_n": 2,
+    "strict_recomputed_test_n": 2,
+    "relaxed_test_pairs_match_archived": true,
+    "relaxed_archived_test_n": 15,
+    "relaxed_recomputed_test_n": 15
+  },
+  "thresholds": "strict Tanimoto>=0.70 and |delta pLD50|>=1; relaxed Tanimoto>=0.60 and |delta pLD50|>=0.75; relaxed includes strict",
+  "scope": "2864 pooled fixed holdout molecules, including cross-split pairs; pairs are dependent; observed-label defined; exploratory"
+}

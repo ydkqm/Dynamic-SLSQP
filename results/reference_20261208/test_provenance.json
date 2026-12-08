@@ -1,0 +1,17 @@
+{
+  "release": "2026-12-08",
+  "train_n": 11454,
+  "combined_test_n": 2864,
+  "source_splits_in_order": {
+    "val": 1432,
+    "test": 1432
+  },
+  "evaluation": "row-wise predictions on the pooled held-out test set",
+  "fitting": "archived fold models and full-precision fixed weights",
+  "historical_model_selection": "both source splits were examined when choosing the MLP seed",
+  "sha256": {
+    "cross_fitted_arrays.npz": "c65310ad3f6a8e31bd6a4032b2fb213e613750110f042b4ffd4919d19ca31d94",
+    "val_predictions.csv": "153c065019df723ade45e9ded7d50a7ddcb774b8375c84cf39d06130a418f024",
+    "test_predictions.csv": "421a21a4ebe3eb90e8877d83e6acb73c4cacb37bd3d6792ac3f0b3af547726e7"
+  }
+}

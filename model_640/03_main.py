@@ -253,6 +253,8 @@ def run(args):
                         dynamic_val=predictions['val'], dynamic_test=predictions['test'],
                         original_oof=old_oof, original_val=old_sums['val'], original_test=old_sums['test'],
                         weights=weights, y_train=y, y_val=frames['val'][1], y_test=frames['test'][1])
+    from combined_evaluation import export_combined_test
+    export_combined_test(output)
     identity = {'model_type': 'frozen_concat_mlp_640', 'prediction_type': 'dynamic_slsqp'}
     (output / 'model_identity.json').write_text(json.dumps(identity, indent=2), encoding='utf-8')
     metadata = {**identity, 'architecture': [640, 256, 128, 1], 'hidden_activations': 'BatchNorm1d + GELU',

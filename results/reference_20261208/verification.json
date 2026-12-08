@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "synthetic_cpu_checks": 11,
+  "actual_test_n": 2864,
+  "main_mse": 0.20158065298469763,
+  "tested": "Recomputed from the eight archived candidate columns with the fixed full-precision weights."
+}

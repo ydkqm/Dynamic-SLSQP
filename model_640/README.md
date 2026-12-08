@@ -70,3 +70,7 @@ ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of t
 Dynamic-SLSQP had the lowest validation RMSE and Cross-Attention had the lowest test RMSE on this fixed split. The attention training duration was selected from the training candidate matrix. These fixed-split differences do not by themselves establish statistical significance.
 
 A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. A saved run with replacement Ridge and ElasticNet models may share the other model artifacts from an earlier run. Supply `--shared-artifacts-run-dir` if that earlier run was moved. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
+
+## Combined test evaluation
+
+The 8 December reference pools the two original held-out source files after fold-wise prediction. Use `combined_test_metrics.csv` for the official 2,864-molecule evaluation. The older per-source outputs preserve cache provenance and reproducibility.

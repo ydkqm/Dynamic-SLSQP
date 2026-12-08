@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08
+
+Evaluate the fixed December 4 reference on the two pooled held-out subsets. Report the 2,864-molecule test metrics from individual predictions.
+
 ## 4 December 2026: fixed regularization across folds
 
 - Fix the Ridge and ElasticNet regularization strengths across the five folds while fitting each fold separately.

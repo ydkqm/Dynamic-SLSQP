@@ -1,4 +1,4 @@
-"""Original cleaning, ordered greedy deduplication, and fixed 80/10/10 split."""
+"""Original cleaning, ordered greedy deduplication, and fixed 80/20 split with historical cache partitions."""
 import argparse, hashlib, json
 from pathlib import Path
 import numpy as np
@@ -16,7 +16,7 @@ def sha256(p):
 
 def prepare(raw_csv, output_dir, smiles_col='Canonical SMILES', label_col='mouse_intravenous_LD50'):
  out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
- names=['cleaned_sim080.csv','train.csv','val.csv','test.csv','preparation_audit.json']
+ names=['cleaned_sim080.csv','train.csv','val.csv','test.csv','combined_test.csv','preparation_audit.json']
  if any((out/n).exists() for n in names): raise FileExistsError('Choose a new output directory; existing splits will not be overwritten.')
  df=pd.read_csv(raw_csv)
  if not {smiles_col,label_col}<=set(df): raise ValueError(f'Required columns: {smiles_col!r}, {label_col!r}; found {list(df)}')
@@ -44,7 +44,7 @@ def prepare(raw_csv, output_dir, smiles_col='Canonical SMILES', label_col='mouse
  train,temp=train_test_split(clean,test_size=0.2,random_state=42)
  val,test=train_test_split(temp,test_size=0.5,random_state=42)
  audit['splits']={}
- for name,frame in [('train',train),('val',val),('test',test)]:
+ for name,frame in [('train',train),('val',val),('test',test),('combined_test',pd.concat([val,test],ignore_index=True))]:
   p=out/f'{name}.csv';frame.to_csv(p,index=False)
   audit['splits'][name]={'rows':len(frame),'sha256':sha256(p)}
  (out/'preparation_audit.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8')

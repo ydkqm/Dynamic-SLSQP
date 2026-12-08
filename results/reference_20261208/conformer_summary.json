@@ -1,0 +1,13 @@
+{
+  "rdkit": "2026.03.2",
+  "seed_selection": 20261031,
+  "selection_population": "val then test: valid 3D, >=6 rotatable bonds",
+  "seed_conformer": "42 + original row within original split",
+  "eligible": 924,
+  "selected": 20,
+  "included": 20,
+  "conformers": 198,
+  "replay_max_abs_error": 5.24520874289891e-07,
+  "mean_sd": 0.017562949973120575,
+  "median_range": 0.050529820882738274
+}

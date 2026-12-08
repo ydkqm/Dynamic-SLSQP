@@ -1,0 +1,27 @@
+{
+  "train": {
+    "n": 11454,
+    "high_leverage": 492,
+    "abs_standardized_residual_gt_3": 205
+  },
+  "combined": {
+    "n": 2864,
+    "high_leverage": 111,
+    "abs_standardized_residual_gt_3": 38
+  },
+  "validation": {
+    "n": 1432,
+    "high_leverage": 61,
+    "abs_standardized_residual_gt_3": 21
+  },
+  "test": {
+    "n": 1432,
+    "high_leverage": 50,
+    "abs_standardized_residual_gt_3": 17
+  },
+  "leverage_threshold": 0.002881089575694081,
+  "train_oof_residual_sd": 0.4583982614743611,
+  "rdkit_version": "2026.03.2",
+  "recomputed_test_descriptor_max_abs_diff": 0.00010295741230947897,
+  "limits": "OOF weights fitted on same train OOF; descriptor-space leverage is not exact nonlinear model applicability domain; validation descriptors recomputed with historical RDKit 2026.03.2."
+}

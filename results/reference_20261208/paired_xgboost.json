@@ -1,0 +1,18 @@
+{
+  "n": 2864,
+  "bootstrap_iterations": 10000,
+  "seed": 20261126,
+  "comparison": "XGBoost minus Dynamic-SLSQP",
+  "mae_diff": 0.0026945997692982004,
+  "rmse_diff": 0.003314786002032555,
+  "mae_ci_95_percentile": [
+    0.0012441818591813444,
+    0.004133145864847319
+  ],
+  "rmse_ci_95_percentile": [
+    0.0014490182976108143,
+    0.005209437104004844
+  ],
+  "wilcoxon_two_sided_p_unadjusted": 0.0008672644180815511,
+  "limitations": "Exploratory paired post-hoc analysis; validation and test inspected previously; fixed fitted models; no multiple-comparison adjustment."
+}
