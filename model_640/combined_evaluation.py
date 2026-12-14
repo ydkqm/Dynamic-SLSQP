@@ -63,10 +63,16 @@ def export_combined_test(run, output=None):
     records = [{'split': 'combined_test', 'model': name, 'n': len(y), **metrics(y, pred)}
                for name, pred in predictions.items()]
     pd.DataFrame(records).to_csv(output / 'combined_test_metrics.csv', index=False)
-    provenance = {'release': '2026-12-08', 'train_n': int(len(train_labels)), 'combined_test_n': int(len(y)),
+    fitting = 'saved fold predictions and full-precision ensemble weights'
+    metadata_path = run / 'run_metadata.json'
+    if metadata_path.is_file():
+        metadata = json.loads(metadata_path.read_text(encoding='utf-8-sig'))
+        if metadata.get('feature_networks_retrained') is True:
+            fitting = 'newly trained feature networks, refitted regressors and newly optimized SLSQP weights'
+    provenance = {'release': '2026-12-14', 'train_n': int(len(train_labels)), 'combined_test_n': int(len(y)),
                   'source_splits_in_order': {s: len(f) for s, f in zip(SOURCE_SPLITS, source_frames)},
                   'evaluation': 'row-wise predictions on the pooled held-out test set',
-                  'fitting': 'archived fold models and full-precision fixed weights',
+                  'fitting': fitting,
                   'historical_model_selection': 'both source splits were examined when choosing the MLP seed',
                   'sha256': {array_path.name: hashlib.sha256(array_path.read_bytes()).hexdigest(), **hashes}}
     (output / 'combined_test_provenance.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')

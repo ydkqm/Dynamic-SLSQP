@@ -37,3 +37,9 @@ reference_results/
 
 !results/reference_20261204/
 !results/reference_20261208/
+!results/reference_20261214/
+results/reference_20261214/*
+!results/reference_20261214/README.md
+!results/reference_20261214/combined_test_metrics.csv
+!results/reference_20261214/dynamic_weights.csv
+!results/reference_20261214/provenance.json

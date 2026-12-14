@@ -265,25 +265,25 @@ class CurrentModelReleaseTests(unittest.TestCase):
 class TrainingEntryPolicyTests(unittest.TestCase):
     @staticmethod
     def load_entry():
-        entry_spec = importlib.util.spec_from_file_location('reuse_training_entry_under_test', REPO / 'run.py')
+        entry_spec = importlib.util.spec_from_file_location('training_entry_under_test', REPO / 'run.py')
         entry = importlib.util.module_from_spec(entry_spec)
         entry_spec.loader.exec_module(entry)
         return entry
 
-    def test_root_training_help_documents_required_original_run(self):
+    def test_root_training_help_documents_optional_original_run(self):
         p = subprocess.run([sys.executable, str(REPO / 'run.py'), '--help'],
                            cwd=REPO, capture_output=True, text=True, timeout=90)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         for arg in ['--head-epochs', '--head-seed', '--save-ml-models', '--base-run-dir']:
             self.assertIn(arg, p.stdout)
         usage = p.stdout.split('options:', 1)[0]
-        self.assertIn('--base-run-dir BASE_RUN_DIR', usage)
-        self.assertNotIn('[--base-run-dir', usage)
+        self.assertIn('[--base-run-dir BASE_RUN_DIR]', usage)
+        self.assertIn('from scratch', p.stdout)
 
-    def test_missing_or_empty_original_run_never_loads_scientific_entry(self):
+    def test_empty_original_run_never_loads_scientific_entry(self):
         entry = self.load_entry()
         common = ['--data-dir', 'data', '--cache-dir', 'cache', '--output-dir', 'output']
-        for extra in [[], ['--base-run-dir', ''], ['--base-run-dir', '   ']]:
+        for extra in [['--base-run-dir', ''], ['--base-run-dir', '   ']]:
             with self.subTest(base_run_option=extra):
                 with patch.object(entry.runpy, 'run_path') as loader, redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit) as caught:
@@ -291,7 +291,7 @@ class TrainingEntryPolicyTests(unittest.TestCase):
                     self.assertEqual(caught.exception.code, 2)
                     loader.assert_not_called()
 
-    def test_reuse_calls_downstream_once_with_recorded_defaults(self):
+    def test_training_calls_core_once_with_recorded_defaults(self):
         entry = self.load_entry()
         calls = []
 
@@ -300,19 +300,22 @@ class TrainingEntryPolicyTests(unittest.TestCase):
             return 'fixture did not train'
 
         command = ['--data-dir', 'fixed_data', '--cache-dir', 'raw_cache', '--output-dir', 'new_run',
-                   '--base-run-dir', 'original_25', '--save-ml-models', '--device', 'cpu', '--trust-legacy-cache']
-        with patch.object(entry.runpy, 'run_path', return_value={'run': downstream}) as loader:
-            self.assertEqual(entry.main(command), 'fixture did not train')
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(loader.call_count, 1)
-        self.assertEqual(Path(loader.call_args.args[0]).resolve(), (CODE / '03_main.py').resolve())
-        self.assertNotEqual(loader.call_args.kwargs['run_name'], '__main__')
-        args = calls[0]
-        self.assertEqual(args.base_run_dir, 'original_25')
-        self.assertEqual((args.head_epochs, args.head_batch_size, args.head_seed), (50, 64, 1024))
-        self.assertEqual((args.data_dir, args.cache_dir, args.output_dir), ('fixed_data', 'raw_cache', 'new_run'))
-        self.assertEqual(args.device, 'cpu')
-        self.assertTrue(args.save_ml_models and args.trust_legacy_cache)
+                   '--save-ml-models', '--device', 'cpu', '--trust-legacy-cache']
+        for extra, expected in (([], None), (['--base-run-dir', 'original_25'], 'original_25')):
+            with self.subTest(base_run_dir=expected):
+                calls.clear()
+                with patch.object(entry.runpy, 'run_path', return_value={'run': downstream}) as loader:
+                    self.assertEqual(entry.main(command + extra), 'fixture did not train')
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(loader.call_count, 1)
+                self.assertEqual(Path(loader.call_args.args[0]).resolve(), (CODE / '03_main.py').resolve())
+                self.assertNotEqual(loader.call_args.kwargs['run_name'], '__main__')
+                args = calls[0]
+                self.assertEqual(args.base_run_dir, expected)
+                self.assertEqual((args.head_epochs, args.head_batch_size, args.head_seed), (50, 64, 1024))
+                self.assertEqual((args.data_dir, args.cache_dir, args.output_dir), ('fixed_data', 'raw_cache', 'new_run'))
+                self.assertEqual(args.device, 'cpu')
+                self.assertTrue(args.save_ml_models and args.trust_legacy_cache)
         self.assertTrue(callable(entry.configure_cache) and callable(entry.ordered_smiles_hash))
 
 

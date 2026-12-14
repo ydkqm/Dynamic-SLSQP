@@ -1,10 +1,10 @@
 # Dynamic-SLSQP
 
-Dynamic-SLSQP predicts mouse intravenous acute toxicity on the pLD₅₀ scale. The current workflow **reuses the previously trained 25 feature networks and their corresponding preprocessors**. In each fold, the five networks provide 128-dimensional representations that are concatenated into 640 features. A new MLP and seven conventional regressors use those features separately; SLSQP combines their eight predictions using weights fitted from training-set out-of-fold predictions.
+Dynamic-SLSQP predicts mouse intravenous acute toxicity on the pLD₅₀ scale. The default workflow trains all 25 feature networks from initialization. In each fold, the five fitted networks provide 128-dimensional representations that are concatenated into 640 features. An MLP and seven conventional regressors use those features separately. SLSQP combines their eight predictions using weights fitted from training-set out-of-fold predictions.
 
 ## Model and evaluation
 
-The original feature networks combine ChemBERTa representations, two-dimensional molecular features and three-dimensional conformer descriptors. They were previously trained using five folds and five random seeds: 42, 1024, 2026, 8888 and 9999. Their training epochs had already been selected using internal stopping sets. The current workflow loads those saved networks and the matching preprocessing objects, verifies the fold indices and original predictions, and keeps the networks fixed. It does not repeat the original epoch search or update the original network parameters.
+The feature networks combine ChemBERTa representations, two-dimensional molecular features and three-dimensional conformer descriptors. Five networks in each fold use seeds 42, 1024, 2026, 8888 and 9999. Each network is trained for 50 epochs on the 90% inner training subset and evaluated on the 10% stopping subset after each epoch. The lowest stopping loss determines the epoch count. The preprocessing parameters and reinitialized networks are then fitted on the complete training portion of the fold. The fitted networks are frozen for feature extraction.
 
 In each round, the five 128-dimensional representations form a 640-dimensional vector for one new 640→256→128→1 MLP and, independently, seven regression models: Ridge, Bayesian Ridge, ElasticNet, histogram gradient boosting, random forest, extra trees, and K-nearest neighbors. These downstream predictors are fitted using only that round's training portion.
 
@@ -16,13 +16,13 @@ Across all five folds Ridge uses a fixed regularization strength of `453.4878508
 
 All eight candidates enter SLSQP; there is no 1.10 candidate-screening step. One nonnegative weight vector summing to one is fitted using the training out-of-fold matrix and labels, with a squared penalty toward a reference weight of 0.5 for the new MLP and 0.5/7 for each regressor. For a test or new molecule, predictions are restored to the original pLD₅₀ scale and averaged across the five folds before applying the fixed weights. The fitted weights are global, not molecule-specific. The ensemble error calculated on the same out-of-fold predictions used to fit the weights is a fitting diagnostic, not an independent estimate of generalization.
 
-The 8 December 2026 reference uses 11,454 training molecules and a single held-out test set of 2,864 molecules. The test set pools the two original 1,432-molecule subsets. Both subsets had been examined during MLP seed selection, so these results describe the fixed split. The 25 feature networks, the seed-1024 MLPs, the fixed Ridge and ElasticNet settings and the SLSQP ensemble weights are those of the 4 December reference.
+The 14 December 2026 reference uses 11,454 training molecules and a pooled test set of 2,864 molecules. Both constituent subsets were examined during the earlier MLP seed comparison, so these metrics describe the fixed split. This run refits the feature networks, all 40 fold-specific regressors and the eight ensemble weights using the same input splits and cached molecular features as the 8 December reference.
 
 | Set | n | MSE | MAE | RMSE | R² |
 |---|---:|---:|---:|---:|---:|
-| Combined test | 2,864 | 0.2015806530 | 0.3008191671 | 0.4489773413 | 0.6215020243 |
+| Combined test | 2,864 | 0.2014944999 | 0.3007200107 | 0.4488813874 | 0.6216637896 |
 
-The [December 8 experiment summaries](results/reference_20261208/) contain the combined evaluation. The [December 4 reference](results/reference_20261204/) and [earlier selection record](results/reference_20261128/selection_record.json) preserve the original reporting protocol.
+The metrics, weights and training configuration for the current main model are in the [14 December reference](results/reference_20261214/). The earlier fits and analyses are documented in the [8 December summaries](results/reference_20261208/), the [4 December reference](results/reference_20261204/) and the [MLP seed selection record](results/reference_20261128/selection_record.json).
 
 ## Setup and data
 
@@ -36,23 +36,21 @@ Install the main-model dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Reuse the original networks and fit downstream predictors
+## Train from scratch
 
-From the repository root, choose new cache and output directories and run:
+From the repository root, use an empty output directory. The following command trains on a CUDA GPU.
 
 ```bash
-python run.py --data-dir data/fixed --cache-dir cache/main --base-run-dir /path/to/original_model --output-dir results/main --save-ml-models
+python run.py --data-dir data/fixed --cache-dir cache/main --output-dir results/main --device cuda --save-ml-models
 ```
 
-`--base-run-dir` is required by the root training entry. Omitting it, or providing an empty path, is rejected before the scientific training function is called. The supplied original run must contain its 25 network checkpoints, five matching preprocessors, selected-epoch records and original prediction-parity arrays. An incompatible archive is rejected. The original networks are kept fixed; this command fits five new 640-dimensional MLPs, seven regressors per fold, and the final SLSQP weights.
+The command selects training epochs, fits all five folds and estimates the ensemble weights. For a CPU run, use `--device cpu`. The 14 December run used verified legacy caches to keep the same inputs as the historical reference. Run with `--trust-legacy-cache` only after checking the source and row order of legacy caches. To reproduce the earlier checkpoint-based workflow, explicitly supply an archived run with `--base-run-dir`.
 
-`--save-ml-models` saves the fitted conventional regressors required for later full-ensemble prediction and can require substantial disk space. Without it, the full eight-candidate ensemble cannot be replayed on new molecules. Preserve the original run as well as the new downstream run. The new run records that the fitted regressors were saved. The combined evaluation is written to `combined_test_metrics.csv`, `combined_test_predictions.csv`, `combined_test_arrays.npz` and `combined_test_provenance.json`. To export those files directly from an existing run without fitting again, run:
+`--save-ml-models` saves the fitted conventional regressors needed for full-ensemble prediction on new molecules. The combined evaluation is written to `combined_test_metrics.csv`, `combined_test_predictions.csv`, `combined_test_arrays.npz` and `combined_test_provenance.json`. Export them from an existing run with the evaluation command below.
 
 ```bash
 python model_640/combined_evaluation.py --run results/main --output results/combined_test
 ```
-
- Full inference requires the complete corresponding model files and successful saved-candidate replay.
 
 ## Predict new molecules
 
@@ -64,11 +62,11 @@ python predict.py --run-dir results/main --input-csv data/new_molecules.csv --ca
 
 The default prediction is Dynamic-SLSQP, also selectable with `--strategy dynamic`. The output includes the eight candidate predictions and their weighted result in `pred_pLD50`. `--strategy concatmlp` instead returns the standalone 640-dimensional MLP as a reference; it is not the full ensemble. The output path must not already exist. If feature networks were reused from another run and moved, provide their location using `--base-run-dir`.
 
-See [model_640/README.md](model_640/README.md) for training details, saved artifacts and provenance. The root entry enforces reuse and then calls the scientific downstream fitting implementation once. It does not accept the separate four-section runner's `--existing-main-run` argument; use `predict.py` to predict with an already fitted downstream run.
+See the [model implementation notes](model_640/README.md) for training details and saved artifacts.
 
-## Same-matrix prediction strategy comparison
+## Historical prediction strategy comparison on 8 December
 
-ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention; it is not independently refitted. MLP-mean is the original feature-network prediction mean recorded in this same extraction run. Cross-Attention was fitted anew using the identical eight-candidate OOF matrix and the unchanged attention architecture and training settings. Its training duration was selected again from this run's training OOF predictions, giving 14 epochs.
+The following comparison uses the 8 December candidate matrix. ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of the same seven regressor columns used by Dynamic-SLSQP and Cross-Attention. MLP-mean is the mean of the five feature-network predictions from that run. Cross-Attention was fitted on the same eight-candidate OOF matrix. Its training duration was selected from those training predictions, giving 14 epochs.
 
 | Strategy | Combined test RMSE |
 |---|---:|
@@ -80,8 +78,8 @@ ConcatMLP-640 uses the first candidate column. Static-7ML is the equal mean of t
 
 The same 2,864 molecules are used for all five strategies. The RMSE difference between Dynamic-SLSQP and Cross-Attention is approximately 0.00015 in this comparison.
 
-A portable saved run can contain the verified original checkpoints directly under `saved_run/MSformer3DMLP/fold_N/`, with `base_run_dir` set to null. The predictor then loads them from the run directory. A saved run with replacement Ridge and ElasticNet models may share the other model artifacts from an earlier run. Supply `--shared-artifacts-run-dir` if that earlier run was moved. `trained_base_models_saved: false` records that these networks were reused rather than newly trained and does not prevent inference.
+For a from-scratch run, the predictor loads the feature networks directly from `saved_run/MSformer3DMLP/fold_N/` inside the fitted run. A historical run with replacement Ridge and ElasticNet models can share the other model artifacts. For a moved historical run of this type, use `--shared-artifacts-run-dir`.
 
 ## Verification
 
-Run `python verify_release.py` for CPU checks of the saved 640-feature prediction path. These checks use synthetic offline inputs; they do not retrain the research experiment or download ChemBERTa. `model_provenance.json` identifies the verified training source, and `environment/reference_run_20261128.json` records the separate research-server environment.
+Run `python verify_release.py` for CPU checks of the entry points and the saved 640-feature prediction path with synthetic offline inputs. The scientific run and runtime are documented in the [14 December provenance](results/reference_20261214/provenance.json).

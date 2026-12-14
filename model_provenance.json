@@ -1,4 +1,16 @@
 {
+  "current_main_reference": {
+    "date": "2026-12-14",
+    "model": "Dynamic-SLSQP",
+    "feature_networks_retrained": true,
+    "downstream_refitted": true,
+    "n_training": 11454,
+    "n_combined_test": 2864,
+    "metrics": "results/reference_20261214/combined_test_metrics.csv",
+    "weights": "results/reference_20261214/dynamic_weights.csv",
+    "reference_provenance": "results/reference_20261214/provenance.json"
+  },
+  "historical_source_note": "The source_run, training_sources, feature_networks_retrained, downstream_refitted and current_reference fields below describe the archived 28 November 2026 release.",
   "source_run": "28 November 2026: user-selected fixed new-MLP seed1024; original25 frozen",
   "main_model": "Dynamic-SLSQP",
   "features": "Within each fold, concatenate five 128-dimensional hidden representations into 640 dimensions",

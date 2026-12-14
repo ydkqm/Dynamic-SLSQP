@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14
+
+Train all 25 feature networks from initialization by default. Refit the five MLPs, 35 conventional regressors and SLSQP weights. Report the pooled test metrics from the AutoDL run and retain the December 8 case as a dated reference.
+
 ## 2026-12-08
 
 Evaluate the fixed December 4 reference on the two pooled held-out subsets. Report the 2,864-molecule test metrics from individual predictions.

@@ -1,8 +1,4 @@
-"""Fit Dynamic-SLSQP downstream predictors using the existing 25 networks.
-
-The published entry requires --base-run-dir. It never selects epochs or
-re-trains the original feature networks.
-"""
+"""Train Dynamic-SLSQP from scratch on five folds by default."""
 import argparse
 from pathlib import Path
 import runpy
@@ -23,8 +19,8 @@ def main(argv=None):
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('--cache-dir', required=True)
     parser.add_argument('--output-dir', required=True)
-    parser.add_argument('--base-run-dir', required=True, type=_original_run_path,
-                        help='Existing original 25 networks, preprocessors and prediction-parity archive')
+    parser.add_argument('--base-run-dir', type=_original_run_path,
+                        help='Optional archive of the 25 feature networks for reproducing earlier runs')
     parser.add_argument('--trust-legacy-cache', action='store_true')
     parser.add_argument('--save-ml-models', action='store_true',
                         help='Save all seven regressors per fold for full-ensemble inference')
@@ -36,7 +32,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     directory = Path(__file__).resolve().parent / "model_640"
     sys.path.insert(0, str(directory))
-    implementation = runpy.run_path(str(directory / "03_main.py"), run_name='reused_original_networks')
+    implementation = runpy.run_path(str(directory / "03_main.py"), run_name='dynamic_slsqp_training')
     return implementation['run'](args)
 
 

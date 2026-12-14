@@ -1,12 +1,12 @@
 """Five-fold 640-feature MLP + seven traditional regressors + SLSQP.
 
-Each fold first fits five independent 576->256->128 seed networks, or reuses
-their verified original saved checkpoints. Their encoders are frozen. The
-five 128-dimensional features are concatenated for each molecule. A new
-640->256->128->1 MLP and seven traditional regressors are fitted independently
-on that outer fold's training subset. Ridge and ElasticNet use fold-invariant
-regularization settings. OOF candidates fit one SLSQP weight vector, and
-fixed validation/test predictions are fold-averaged and weighted.
+By default, each fold selects training epochs for five seed networks, trains
+them from initialization, and freezes their encoders. The five 128-dimensional
+representations form a 640-dimensional input for an MLP and seven traditional
+regressors, fitted separately in each fold. Ridge and ElasticNet use
+fold-invariant regularization settings. SLSQP fits one weight vector from
+training-set out-of-fold predictions. The two held-out input files are pooled
+for the final test evaluation.
 """
 import argparse
 import gc
@@ -253,8 +253,6 @@ def run(args):
                         dynamic_val=predictions['val'], dynamic_test=predictions['test'],
                         original_oof=old_oof, original_val=old_sums['val'], original_test=old_sums['test'],
                         weights=weights, y_train=y, y_val=frames['val'][1], y_test=frames['test'][1])
-    from combined_evaluation import export_combined_test
-    export_combined_test(output)
     identity = {'model_type': 'frozen_concat_mlp_640', 'prediction_type': 'dynamic_slsqp'}
     (output / 'model_identity.json').write_text(json.dumps(identity, indent=2), encoding='utf-8')
     metadata = {**identity, 'architecture': [640, 256, 128, 1], 'hidden_activations': 'BatchNorm1d + GELU',
@@ -275,6 +273,8 @@ def run(args):
                 'candidate_names': NAMES, 'folds': fold_records,
                 'note': 'Frozen base models; fixed-epoch 640 MLP; all eight candidates, no 1.10 screening.'}
     (output / 'run_metadata.json').write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding='utf-8')
+    from combined_evaluation import export_combined_test
+    export_combined_test(output)
     print('Completed. Results:', output, flush=True)
 
 
@@ -283,7 +283,7 @@ def main():
     p.add_argument('--data-dir', required=True)
     p.add_argument('--cache-dir', required=True)
     p.add_argument('--output-dir', required=True)
-    p.add_argument('--base-run-dir', help='Original archived fold checkpoints and original prediction parity arrays')
+    p.add_argument('--base-run-dir', help='Optional archive of the 25 feature networks for reproducing earlier runs')
     p.add_argument('--trust-legacy-cache', action='store_true')
     p.add_argument('--save-ml-models', action='store_true', help='Required for full later inference; requires disk space')
     p.add_argument('--device', choices=['cpu', 'cuda'])
