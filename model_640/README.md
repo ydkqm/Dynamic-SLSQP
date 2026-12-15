@@ -14,11 +14,11 @@ Across all five folds Ridge uses a fixed regularization strength of `453.4878508
 
 The eight candidates, in order, are `ConcatMLP_640`, `Ridge`, `Bayes`, `Elastic`, `GBR`, `RF`, `ET`, and `KNN`; `GBR` denotes the histogram gradient boosting regressor. Each training molecule receives a prediction from the round in which it was held out. SLSQP optimizes one nonnegative weight per candidate, constrained to sum to one, using the complete training out-of-fold prediction matrix. All eight candidates are included. The objective is mean squared error plus 0.015 times the variance of the training labels times the sum of squared deviations from reference weights: 0.5 for the MLP and 0.5/7 for each regressor. The fitted weights are shared across molecules. The metric obtained on this same matrix after fitting weights is not independent validation of the ensemble.
 
-For validation, test and new molecules, candidate predictions are inverse-transformed separately for each round and then averaged over the five rounds. The resulting eight values are combined with the fixed SLSQP weights. The standalone `ConcatMLP_640` value is available as a reference; it is one candidate, not the complete Dynamic-SLSQP prediction.
+For test and new molecules, candidate predictions are inverse-transformed separately for each round and averaged across the five rounds. The resulting eight values are combined with the fixed SLSQP weights. The standalone `ConcatMLP_640` value is available as a reference.
 
 ## Setup and training
 
-Install the packages in `requirements.txt` and a PyTorch build appropriate for your hardware. The feature extractor uses `DeepChem/ChemBERTa-77M-MTR`. Supply separate `train.csv`, `val.csv`, and `test.csv` with `Canonical SMILES` and `mouse_intravenous_LD50` columns; labels are already pLD₅₀ values. The dataset and trained weights are not distributed here.
+Install the packages in `requirements.txt` and a PyTorch build appropriate for your hardware. The feature extractor uses `DeepChem/ChemBERTa-77M-MTR`. Supply `train.csv` and `combined_test.csv` with `Canonical SMILES` and `mouse_intravenous_LD50` columns. Supply labels on the pLD₅₀ scale. The entry computes raw features for both sets and fits preprocessing on the appropriate training subset. The dataset and trained weights are not distributed here.
 
 Use the training entry from the repository root.
 
@@ -28,9 +28,9 @@ python run.py --data-dir /path/to/splits --cache-dir /path/to/cache --output-dir
 
 The root entry delegates to `03_main.py`. The command trains 25 feature networks, fits five 640-dimensional MLPs and 35 conventional regressors, and estimates eight SLSQP weights. Choose an empty output directory. The fitted conventional regressors needed for full-ensemble inference are saved with `--save-ml-models`.
 
-`model_metrics.csv` gives metrics for each input partition. `cross_fitted_arrays.npz` records candidate predictions and weights. The two original input partitions have separate prediction files and are pooled for `combined_test_metrics.csv`. `raw_phys_features.npz` records the unscaled physicochemical descriptors used in the run.
+`model_metrics.csv` gives metrics on the combined test set. `cross_fitted_arrays.npz` records training out-of-fold predictions, combined-test candidate predictions and weights. Use `combined_test_predictions.csv` for per-molecule results and `combined_test_metrics.csv` for the formal metrics. `raw_phys_features.npz` records the unscaled physicochemical descriptors for `train` and `combined_test`.
 
-For the historical workflow, `--base-run-dir` explicitly selects a run containing `diagnostics.json`, `cross_fitted_arrays.npz`, the original target-parity archive, and `saved_run/MSformer3DMLP/fold_1` through `fold_5`, each with its five selected network checkpoints and `preprocessors.joblib`. The archived run must remain available or be supplied again at prediction time. Use `--trust-legacy-cache` after checking the legacy cache source and molecule order.
+For the historical workflow, supply its `train.csv`, `val.csv` and `test.csv` plus `--base-run-dir` with the original model artifacts. The archived run must remain available or be supplied again at prediction time. Use `--trust-legacy-cache` after checking the legacy cache source and molecule order.
 
 ## Predict
 

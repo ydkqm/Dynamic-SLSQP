@@ -1,32 +1,99 @@
 """Train the final model from fixed splits, or prepare raw data then train."""
 import argparse, hashlib, importlib.metadata, json, os, sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from filelock import FileLock
+
 from prepare_data import prepare,sha256
 
 def ordered_smiles_hash(smiles):
  return hashlib.sha256(json.dumps([str(s) for s in smiles],ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
 
 def configure_cache(model, cache_dir, trust_legacy=False):
- original=model.get_offline_features
- model.Config.DATA_DIR=str(Path(cache_dir).resolve());Path(cache_dir).mkdir(parents=True,exist_ok=True)
- def checked(smiles,split):
-  path=Path(model.Config.DATA_DIR)/f'{model.Config.CACHE_VERSION}_{split}.pt'
-  stamp=Path(str(path)+'.provenance.json')
-  expected={'ordered_smiles_sha256':ordered_smiles_hash(smiles),'rows':len(smiles),
-            'chemberta_model':model.Config.CHEMBERTA_MODEL,'cache_version':model.Config.CACHE_VERSION}
-  if path.exists():
-   if stamp.exists():
-    if json.loads(stamp.read_text(encoding='utf-8'))!=expected:raise ValueError(f'Cache provenance mismatch: {path}')
-   elif not trust_legacy:
-    raise ValueError(f'Legacy cache has no ordered-SMILES provenance: {path}. Rebuild it in a new directory, or explicitly use --trust-legacy-cache after checking the original data/order.')
-  arrays=original(smiles,split)
-  if len(arrays)!=5:raise ValueError('Expected five cached arrays')
-  for array,dim in zip(arrays,[384,10,167,1024,23]):
-   if array.shape!=(len(smiles),dim):raise ValueError(f'Wrong feature shape: {array.shape}')
-   if not model.np.isfinite(array).all():raise ValueError('Non-finite cache features')
-  if not stamp.exists():stamp.write_text(json.dumps(expected,ensure_ascii=False,indent=2),encoding='utf-8')
-  return arrays
- model.get_offline_features=checked
+    original = model.get_offline_features
+    cache_dir = Path(cache_dir).resolve()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    model.Config.DATA_DIR = str(cache_dir)
+
+    def paths(split):
+        path = cache_dir / f'{model.Config.CACHE_VERSION}_{split}.pt'
+        return path, path.with_suffix('.pt.provenance.json')
+
+    def provenance(smiles):
+        return {'ordered_smiles_sha256': ordered_smiles_hash(smiles), 'rows': len(smiles),
+                'chemberta_model': model.Config.CHEMBERTA_MODEL, 'cache_version': model.Config.CACHE_VERSION}
+
+    def read_features(smiles, split, path, stamp, expected, require_provenance=False):
+        cached = path.exists()
+        if require_provenance and not cached:
+            raise FileNotFoundError(f'Proven feature cache disappeared: {path}')
+        if cached:
+            if stamp.exists():
+                if json.loads(stamp.read_text(encoding='utf-8')) != expected:
+                    raise ValueError(f'Cache provenance mismatch: {path}')
+            elif require_provenance or not trust_legacy:
+                raise ValueError(f'Legacy cache has no ordered-SMILES provenance: {path}. Rebuild it in a new directory, '
+                                 'or explicitly use --trust-legacy-cache after checking the original data/order.')
+        arrays = original(smiles, split)
+        if len(arrays) != 5:
+            raise ValueError('Expected five cached arrays')
+        for array, dim in zip(arrays, (384, 10, 167, 1024, 23)):
+            if array.shape != (len(smiles), dim):
+                raise ValueError(f'Wrong feature shape: {array.shape}')
+            if not model.np.isfinite(array).all():
+                raise ValueError('Non-finite cache features')
+        if not cached or not stamp.exists():
+            stamp.write_text(json.dumps(expected, ensure_ascii=False, indent=2), encoding='utf-8')
+        return arrays
+
+    def seed_combined(smiles, path, stamp, expected):
+        shards = []
+        offset = 0
+        for split in ('val', 'test'):
+            shard_path, shard_stamp = paths(split)
+            if not shard_path.is_file() or not shard_stamp.is_file():
+                return None
+            try:
+                metadata = json.loads(shard_stamp.read_text(encoding='utf-8'))
+            except (UnicodeError, json.JSONDecodeError):
+                return None
+            rows = metadata.get('rows') if isinstance(metadata, dict) else None
+            if type(rows) is not int or rows <= 0 or offset + rows > len(smiles):
+                return None
+            partition = smiles[offset:offset + rows]
+            if metadata != provenance(partition):
+                return None
+            shards.append((partition, split, shard_path, shard_stamp, metadata))
+            offset += rows
+        if offset != len(smiles):
+            return None
+
+        val, test = (read_features(*shard, require_provenance=True) for shard in shards)
+        arrays = tuple(model.np.concatenate((left, right), axis=0) for left, right in zip(val, test))
+        with TemporaryDirectory(dir=cache_dir) as directory:
+            temporary_cache = Path(directory) / path.name
+            temporary_stamp = Path(directory) / stamp.name
+            model.torch.save(arrays, temporary_cache)
+            temporary_stamp.write_text(json.dumps(expected, ensure_ascii=False, indent=2), encoding='utf-8')
+            # Publish provenance before the cache. An interrupted migration can restart if the cache is absent.
+            temporary_stamp.replace(stamp)
+            temporary_cache.replace(path)
+        return arrays
+
+    def checked(smiles, split):
+        path, stamp = paths(split)
+        expected = provenance(smiles)
+        if split != 'combined_test':
+            return read_features(smiles, split, path, stamp, expected)
+        with FileLock(str(path) + '.lock'):
+            if not path.exists():
+                seeded = seed_combined(smiles, path, stamp, expected)
+                if seeded is not None:
+                    return seeded
+            return read_features(smiles, split, path, stamp, expected)
+
+    model.get_offline_features = checked
 
 def main():
  p=argparse.ArgumentParser(description=__doc__)

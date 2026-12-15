@@ -5,8 +5,8 @@ them from initialization, and freezes their encoders. The five 128-dimensional
 representations form a 640-dimensional input for an MLP and seven traditional
 regressors, fitted separately in each fold. Ridge and ElasticNet use
 fold-invariant regularization settings. SLSQP fits one weight vector from
-training-set out-of-fold predictions. The two held-out input files are pooled
-for the final test evaluation.
+training-set out-of-fold predictions. The default path reads one combined
+test file. The explicit checkpoint replay preserves the earlier split inputs.
 """
 import argparse
 import gc
@@ -89,6 +89,10 @@ def load_original_checkpoints(root, fold, seeds, expected_train, expected_oof, y
 
 
 def run(args):
+    if not getattr(args, 'base_run_dir', None):
+        from train_combined import run as run_combined
+        return run_combined(args)
+
     data = Path(args.data_dir).resolve()
     output = Path(args.output_dir).resolve()
     if output.exists() and any(output.iterdir()):

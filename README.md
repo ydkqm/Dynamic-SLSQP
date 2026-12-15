@@ -28,7 +28,7 @@ The metrics, weights and training configuration for the current main model are i
 
 Install a PyTorch build appropriate to your device and the packages in `model_640/requirements.txt`. Feature extraction uses the pretrained `DeepChem/ChemBERTa-77M-MTR` model, which must be available locally or downloaded on first use. Data, trained model artifacts and feature caches are not included.
 
-Place `train.csv`, `val.csv` and `test.csv` in `data/fixed/`. Each must contain `Canonical SMILES` and `mouse_intravenous_LD50`; labels must already be on the pLD₅₀ scale. The two original held-out input files each contain 1,432 molecules. Keeping these two cache partitions preserves their original ordering and feature-generation seeds. The evaluation exports use their union as a single test set. The original endpoint dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025.
+Place `train.csv` and `combined_test.csv` in `data/fixed/`. Each must contain `Canonical SMILES` and `mouse_intravenous_LD50`, with labels already on the pLD₅₀ scale. For the reference data, place the 1,432 rows from the original validation file first and the 1,432 rows from the original test file second. The fresh workflow reads the combined test file and extracts its features as one set. Only `train.csv` supplies samples for fitting the preprocessing parameters, regressors and ensemble weights. The original endpoint dataset was downloaded from [TOXRIC](https://toxric.bioinforai.tech/download) on 21 November 2025.
 
 Install the main-model dependencies:
 
@@ -44,7 +44,7 @@ From the repository root, use an empty output directory. The following command t
 python run.py --data-dir data/fixed --cache-dir cache/main --output-dir results/main --device cuda --save-ml-models
 ```
 
-The command selects training epochs, fits all five folds and estimates the ensemble weights. For a CPU run, use `--device cpu`. The 14 December run used verified legacy caches to keep the same inputs as the historical reference. Run with `--trust-legacy-cache` only after checking the source and row order of legacy caches. To reproduce the earlier checkpoint-based workflow, explicitly supply an archived run with `--base-run-dir`.
+The command selects training epochs, fits all five folds and estimates the ensemble weights. For a CPU run, use `--device cpu`. The combined test cache can reuse the original feature values when provenance records verify both historical cache files against the corresponding ordered rows. Otherwise, the combined features are computed from the combined input. The archived 14 December results record the original prediction run. To reproduce the earlier checkpoint workflow, supply its original three input files and an archived run via `--base-run-dir`.
 
 `--save-ml-models` saves the fitted conventional regressors needed for full-ensemble prediction on new molecules. The combined evaluation is written to `combined_test_metrics.csv`, `combined_test_predictions.csv`, `combined_test_arrays.npz` and `combined_test_provenance.json`. Export them from an existing run with the evaluation command below.
 

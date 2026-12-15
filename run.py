@@ -16,7 +16,7 @@ def _original_run_path(value):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', required=True)
+    parser.add_argument('--data-dir', required=True, help='Directory with train.csv and combined_test.csv for fresh training')
     parser.add_argument('--cache-dir', required=True)
     parser.add_argument('--output-dir', required=True)
     parser.add_argument('--base-run-dir', type=_original_run_path,
