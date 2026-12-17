@@ -127,7 +127,7 @@
   },
   "historical_model_selection": "Performance on the test molecules was inspected during MLP seed selection. The results describe the fixed split.",
   "evaluation": "Recalculated from the stored predictions of the 2026-12-14 fit. The software and reporting update did not retrain the model.",
-  "original_execution_record": "https://github.com/ydkqm/Dynamic-SLSQP/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/results/reference_20261214/provenance.json",
+  "original_execution_record": "https://github.com/ydkqm/M3T-Ensemble/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/results/reference_20261214/provenance.json",
   "reference_files_sha256": {
     "test_metrics.csv": "e216b0eb1bdec91c6cbf3780f7c08963b08bdf06e215755a14db087d4fa96edc",
     "ensemble_weights.csv": "d7e4439cbf96d4e2dc4b5222bc2942222440cce16941b2d20aefe744d25a56f1",

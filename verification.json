@@ -11,5 +11,5 @@
     "epoch_selections": 25,
     "training_executed_for_release_update": false
   },
-  "earlier_checks": "https://github.com/ydkqm/Dynamic-SLSQP/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/verification.json"
+  "earlier_checks": "https://github.com/ydkqm/M3T-Ensemble/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/verification.json"
 }

@@ -18,5 +18,5 @@
   },
   "feature_networks_retrained_on_reference_date": true,
   "seed_selection": "Performance on the test molecules was inspected during MLP seed selection. The results describe the fixed split.",
-  "previous_record": "https://github.com/ydkqm/Dynamic-SLSQP/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/model_provenance.json"
+  "previous_record": "https://github.com/ydkqm/M3T-Ensemble/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/model_provenance.json"
 }
