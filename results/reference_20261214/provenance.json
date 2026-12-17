@@ -1,6 +1,5 @@
 {
   "reference_date": "2026-12-14",
-  "model": "Dynamic-SLSQP",
   "trained_from_initialization": {
     "feature_networks": 25,
     "mlp_regressors": 5,
@@ -13,37 +12,7 @@
     "training_matrix_rows": 11454,
     "penalty_multiplier": 0.015
   },
-  "reference_sample_counts": {
-    "training": 11454,
-    "combined_test": 2864,
-    "combined_test_source_partitions": {
-      "val": 1432,
-      "test": 1432
-    }
-  },
-  "historical_model_selection": "both source splits were examined when choosing the MLP seed",
   "training_entry": "model_640/03_main.py",
-  "command_with_repository_relative_paths": [
-    "python",
-    "-u",
-    "model_640/03_main.py",
-    "--data-dir",
-    "data/fixed",
-    "--cache-dir",
-    "cache/main",
-    "--output-dir",
-    "results/main",
-    "--trust-legacy-cache",
-    "--device",
-    "cuda",
-    "--head-seed",
-    "1024",
-    "--head-epochs",
-    "50",
-    "--head-batch-size",
-    "64",
-    "--save-ml-models"
-  ],
   "head": {
     "seed": 1024,
     "epochs": 50,
@@ -145,35 +114,26 @@
     "TRANSFORMERS_OFFLINE": "1",
     "PYTHONUNBUFFERED": "1"
   },
-  "execution_source_sha256": {
-    "model_640/03_main.py": "76717ecf260024505aa7295d1e30dc4cd6ebae018247a138b65c4efdf2e709c4",
-    "model_640/combined_evaluation.py": "3e8126347fa6c8f2f82b25e3806793bc90cdb0e6d39806442921501a68e6ce87",
-    "model_640/concat_head.py": "cc7cf8fe3bf0f2598895ecd3e5732c6758c2f2f7afec763fedd982fbb54b81e2",
-    "model_640/fixed_regularization.py": "41a5bbf54519f12b11cf7482ebe20427ad9a367dfe2d7cb298dccea85e082c48",
-    "model_640/main_model.py": "794bbb3ebfa0de987d8c2049b80fc66a03f2a67cf889bce9fc7a844007a46d2f",
-    "model_640/prepare_data.py": "d0d1ae100ba7437c0511c41eb5e2af384759a7bb5f1b5c3b76debeba17fef0a2",
-    "model_640/requirements.txt": "ce4dd3f3cb2b7de283900c8f1a9d9da47036e3d24c2546fbee5e4688dc90188d",
-    "model_640/run.py": "bd7a757211216489835f841df6151224389fce6131ce88939fb5d1dfa52cf82e",
-    "model_640/runtime_artifacts.py": "ef96145276d0bad540fcf542d7ee9b2c1ff4db2d9cb595613bf62f76b871dc30"
+  "model": "M3T-Ensemble",
+  "full_name": "Multimodal Molecular Toxicity Ensemble",
+  "release_date": "2026-12-17",
+  "reference_sample_counts": {
+    "training": 11454,
+    "test": 2864
   },
-  "input_split_sha256": {
+  "current_input_sha256": {
     "train.csv": "272d8ced8dce9a2ff18ed3131034be77cba212dab4a6099201979e609ac5d971",
-    "val.csv": "e17c97427e3eb17147c407aaf6703ffe3fe1d5b726f35e9f60e8721bc22952d4",
-    "test.csv": "7163d045f0f7b9b49de50c177e9a664d865a32849d9a3b89bbee618479e7c1e9"
+    "test.csv": "d26f64bc182e221b8af303d515afe68aef24c9deeaaf41e391d3439b8d46f9be"
   },
-  "feature_cache_sha256": {
-    "v40_etkdg_3dmlp_test.pt": "6a246d5dd7fd1501a7e8ec0db7e466e9bba196a1b10c089aabf9d7ec070f964c",
-    "v40_etkdg_3dmlp_train.pt": "ac9b14552fa58a2ebe7dfcd198b692d2cd46e590727e1e0e4e5e6a12586fce67",
-    "v40_etkdg_3dmlp_val.pt": "294022b34e71fd66cbc9844fcf6fa62ad9412f7abe89310b98e4e3b7e0e23dca"
-  },
-  "evaluation_input_sha256": {
-    "cross_fitted_arrays.npz": "9f5c4a6b1554ae5ba7ce3226c22a9ac4e7b532372863bf6d9bffbf0e245bdc12",
-    "val_predictions.csv": "878c6e21de9c0eb69563e93830c72105b6abcd78dff43622a1a22a482dcb362c",
-    "test_predictions.csv": "6d70519c5330db49b9d23487ef00c0cdcf11422edabb87b9effba6bb4a8de61f"
-  },
+  "historical_model_selection": "Performance on the test molecules was inspected during MLP seed selection. The results describe the fixed split.",
+  "evaluation": "Recalculated from the stored predictions of the 2026-12-14 fit. The software and reporting update did not retrain the model.",
+  "original_execution_record": "https://github.com/ydkqm/Dynamic-SLSQP/blob/cfadbad20477b0f7e89c907379405e692fbb3e96/results/reference_20261214/provenance.json",
   "reference_files_sha256": {
-    "combined_test_metrics.csv": "928432ed316c98a0fd723a9bf78a1b347cf21f5a35d8a80579a39fd8a5a6553c",
-    "dynamic_weights.csv": "d7e4439cbf96d4e2dc4b5222bc2942222440cce16941b2d20aefe744d25a56f1"
-  },
-  "verification": "Combined test metrics were recalculated from per-molecule predictions and full-precision weights."
+    "test_metrics.csv": "e216b0eb1bdec91c6cbf3780f7c08963b08bdf06e215755a14db087d4fa96edc",
+    "ensemble_weights.csv": "d7e4439cbf96d4e2dc4b5222bc2942222440cce16941b2d20aefe744d25a56f1",
+    "strategy_metrics.csv": "6f97a79fee9af9555f5173f56e33c1b31b0a20cc3100b44122322991a4a517ac",
+    "fusion_ablation_metrics.csv": "74653aee477f3fd306cf9f76c54116a4e378af9578391caa5b20818570398f26",
+    "baseline_metrics.csv": "2c330c7513cffdfafb2c67add7330926dc9e544611d4cefe748cd121ccc6070c",
+    "M3T-Ensemble_Fig1.png": "3f98bbd6febf198c8d1581f6eb42fbe45c3ddf20aa8a9e62db23e58ea8963c2e"
+  }
 }

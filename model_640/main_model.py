@@ -1,6 +1,6 @@
 from runtime_artifacts import (artifact_context, record_epoch, save_preprocessors,
     save_inner_transformer, save_neural_model, save_ml_models, predict_ml_pld50,
-    record_slsqp, save_candidates, export_predictions, save_classical_baseline)
+    record_slsqp, export_predictions, save_classical_baseline)
 
 import gc
 import json
@@ -48,7 +48,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 class Config:
     DATA_DIR = "."
     TRAIN_CSV = os.path.join(DATA_DIR, "train.csv")
-    VAL_CSV = os.path.join(DATA_DIR, "val.csv")
     TEST_CSV = os.path.join(DATA_DIR, "test.csv")
     LABEL_COL = "mouse_intravenous_LD50"
     SMILES_COL = "Canonical SMILES"
@@ -83,7 +82,7 @@ class Config:
     SLSQP_REG = 0.015
 
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    OUTPUT_DIR = os.path.join(DATA_DIR, "dynamic_3dmlp_linear_tab_yj_results")
+    OUTPUT_DIR = os.path.join(DATA_DIR, "m3t_results")
     CHECKPOINT_DIR = os.path.join(OUTPUT_DIR, "checkpoints")
     CACHE_VERSION = "v40_etkdg_3dmlp"
 
@@ -97,7 +96,7 @@ def set_seed(seed):
 
 
 def validate_files():
-    for path in (Config.TRAIN_CSV, Config.VAL_CSV, Config.TEST_CSV):
+    for path in (Config.TRAIN_CSV, Config.TEST_CSV):
         if not os.path.isfile(path):
             raise FileNotFoundError(f"Missing input file: {os.path.abspath(path)}")
 
@@ -506,7 +505,7 @@ def fit_fold_preprocessors(raw_data, indices, y_original):
 # =============================================================================
 # 4. Consistent fold-local ML pipelines and original-scale OOF optimization
 # =============================================================================
-MODEL_NAMES = ["DL_mean", "Ridge", "Bayes", "Elastic", "GBR", "RF", "ET", "KNN"]
+MODEL_NAMES = ["ConcatMLP_640", "Ridge", "Bayes", "Elastic", "GBR", "RF", "ET", "KNN"]
 
 
 def make_ml_pipelines():
@@ -585,240 +584,5 @@ def metrics(y_true, y_pred, prefix):
     }
 
 
-def log_metrics(title, y_val, pred_val, y_test, pred_test):
-    val = metrics(y_val, pred_val, "Val")
-    test = metrics(y_test, pred_test, "Test")
-    logging.info("\n%s", "=" * 72)
-    logging.info("%s", title)
-    logging.info("[Val]  MAE %.4f | MSE %.4f | RMSE %.4f | R2 %.4f", val["Val_MAE"], val["Val_MSE"], val["Val_RMSE"], val["Val_R2"])
-    logging.info("[Test] MAE %.4f | MSE %.4f | RMSE %.4f | R2 %.4f", test["Test_MAE"], test["Test_MSE"], test["Test_RMSE"], test["Test_R2"])
-    return {**val, **test}
-
-
-# =============================================================================
-# 5. Main: leakage-controlled cross-fitting
-# =============================================================================
-def main():
-    set_seed(42)
-    validate_files()
-    Path(Config.OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
-    Path(Config.CHECKPOINT_DIR).mkdir(parents=True, exist_ok=True)
-    logging.info("Device: %s", Config.DEVICE)
-    logging.info("DL and all seven ML models share fold-local Yeo-Johnson "
-                 "standardized targets; predictions and ensemble optimization use pLD50.")
-
-    train_df = pd.read_csv(Config.TRAIN_CSV)
-    val_df = pd.read_csv(Config.VAL_CSV)
-    test_df = pd.read_csv(Config.TEST_CSV)
-    for name, frame in (("train", train_df), ("val", val_df), ("test", test_df)):
-        missing = {Config.SMILES_COL, Config.LABEL_COL} - set(frame.columns)
-        if missing:
-            raise KeyError(f"{name}.csv is missing columns: {sorted(missing)}")
-
-    y_train_original = train_df[Config.LABEL_COL].to_numpy(dtype=np.float64)
-    y_val_original = val_df[Config.LABEL_COL].to_numpy(dtype=np.float64)
-    y_test_original = test_df[Config.LABEL_COL].to_numpy(dtype=np.float64)
-    train_raw = get_offline_features(train_df[Config.SMILES_COL].astype(str).to_numpy(), "train")
-    val_raw = get_offline_features(val_df[Config.SMILES_COL].astype(str).to_numpy(), "val")
-    test_raw = get_offline_features(test_df[Config.SMILES_COL].astype(str).to_numpy(), "test")
-
-    n_train, n_val, n_test = len(train_df), len(val_df), len(test_df)
-    feature_dim = Config.DEEP_FEATURE_DIM * len(Config.SEEDS)
-    oof_dl_predictions = np.zeros((n_train, len(Config.SEEDS)), dtype=np.float64)
-    oof_candidates = np.zeros((n_train, len(MODEL_NAMES)), dtype=np.float64)
-    val_candidate_sum = np.zeros((n_val, len(MODEL_NAMES)), dtype=np.float64)
-    test_candidate_sum = np.zeros((n_test, len(MODEL_NAMES)), dtype=np.float64)
-
-    outer_cv = KFold(n_splits=Config.KFOLD_SPLITS, shuffle=True, random_state=42)
-    all_indices = np.arange(n_train)
-    fold_records = []
-
-    for fold, (outer_train_idx, outer_oof_idx) in enumerate(outer_cv.split(all_indices), start=1):
-        logging.info("\n%s OUTER FOLD %d/%d %s", "=" * 18, fold, Config.KFOLD_SPLITS, "=" * 18)
-
-        # The split is fixed within an outer fold and shared by all seeds.
-        artifact_context(Config.OUTPUT_DIR, "MSformer3DMLP", fold)
-        inner_train_idx, inner_stop_idx = train_test_split(
-            outer_train_idx,
-            test_size=Config.INNER_STOP_FRACTION,
-            random_state=1000 + fold,
-            shuffle=True,
-        )
-
-        # Stage A preprocessors are fitted only on inner-train data.
-        inner_phys_scaler, inner_desc_scaler, inner_label_transformer = fit_fold_preprocessors(
-            train_raw, inner_train_idx, y_train_original
-        )
-        inner_train_data = transform_data(train_raw, inner_train_idx, inner_phys_scaler, inner_desc_scaler)
-        inner_stop_data = transform_data(train_raw, inner_stop_idx, inner_phys_scaler, inner_desc_scaler)
-        inner_train_y = inner_label_transformer.transform(y_train_original[inner_train_idx].reshape(-1, 1)).ravel()
-        inner_stop_y = inner_label_transformer.transform(y_train_original[inner_stop_idx].reshape(-1, 1)).ravel()
-
-        save_inner_transformer(inner_label_transformer, inner_train_idx, inner_stop_idx)
-        selected_epochs = {}
-        for seed in Config.SEEDS:
-            best_epoch, best_loss = select_epoch_without_outer_holdout(
-                inner_train_data, inner_train_y, inner_stop_data, inner_stop_y, seed
-            )
-            selected_epochs[seed] = int(best_epoch)
-            logging.info("Fold %d seed %d | inner-stop best epoch %d | loss %.6f", fold, seed, best_epoch, best_loss)
-
-        # Stage B preprocessors are refitted on all outer-training samples.
-        # The untouched outer OOF split remains unavailable until final extraction.
-        fold_phys_scaler, fold_desc_scaler, fold_label_transformer = fit_fold_preprocessors(
-            train_raw, outer_train_idx, y_train_original
-        )
-        outer_train_data = transform_data(train_raw, outer_train_idx, fold_phys_scaler, fold_desc_scaler)
-        outer_oof_data = transform_data(train_raw, outer_oof_idx, fold_phys_scaler, fold_desc_scaler)
-        fold_val_data = transform_data(val_raw, np.arange(n_val), fold_phys_scaler, fold_desc_scaler)
-        fold_test_data = transform_data(test_raw, np.arange(n_test), fold_phys_scaler, fold_desc_scaler)
-        outer_train_y = fold_label_transformer.transform(y_train_original[outer_train_idx].reshape(-1, 1)).ravel()
-        save_preprocessors(fold_label_transformer, fold_phys_scaler, fold_desc_scaler, outer_train_idx, outer_oof_idx)
-
-        outer_train_loader = make_loader(outer_train_data, outer_train_y, shuffle=True, drop_last=True)
-        outer_train_eval_loader = make_loader(outer_train_data, shuffle=False)
-        outer_oof_loader = make_loader(outer_oof_data, shuffle=False)
-        val_loader = make_loader(fold_val_data, shuffle=False)
-        test_loader = make_loader(fold_test_data, shuffle=False)
-
-        fold_models = []
-        for seed in Config.SEEDS:
-            set_seed(seed)
-            final_model = MSformer3DMLP(Config).to(Config.DEVICE)
-            train_for_epochs(final_model, outer_train_loader, selected_epochs[seed])
-            final_model.eval()
-            checkpoint = os.path.join(Config.CHECKPOINT_DIR, f"fold{fold}_seed{seed}_epoch{selected_epochs[seed]}.pth")
-            torch.save(final_model.state_dict(), checkpoint)
-            save_neural_model(final_model, seed, selected_epochs[seed])
-            fold_models.append(final_model)
-
-        fold_train_features, _ = extract_features_predictions(
-            outer_train_eval_loader, fold_models, fold_label_transformer
-        )
-        fold_oof_features, fold_oof_predictions = extract_features_predictions(
-            outer_oof_loader, fold_models, fold_label_transformer
-        )
-        fold_val_features, fold_val_predictions = extract_features_predictions(
-            val_loader, fold_models, fold_label_transformer
-        )
-        fold_test_features, fold_test_predictions = extract_features_predictions(
-            test_loader, fold_models, fold_label_transformer
-        )
-
-        oof_dl_predictions[outer_oof_idx] = fold_oof_predictions
-
-        # Each ML pipeline is fitted and evaluated inside one coherent fold-local
-        # hidden space. Hidden coordinates from independently trained outer folds
-        # are never mixed into a global feature matrix.
-        # Share exactly the outer-fold Yeo-Johnson transformer and standardized
-        # training targets used by all five formally trained deep networks.
-        # Inverse-transform every ML prediction BEFORE fold averaging/ensembling.
-        fold_ml_models = [
-            clone(template).fit(fold_train_features, outer_train_y)
-            for template in make_ml_pipelines()
-        ]
-        fold_ml_oof = np.column_stack([
-            predict_ml_pld50(model, fold_oof_features, fold_label_transformer)
-            for model in fold_ml_models
-        ])
-        fold_ml_val = np.column_stack([
-            predict_ml_pld50(model, fold_val_features, fold_label_transformer)
-            for model in fold_ml_models
-        ])
-        fold_ml_test = np.column_stack([
-            predict_ml_pld50(model, fold_test_features, fold_label_transformer)
-            for model in fold_ml_models
-        ])
-        oof_candidates[outer_oof_idx] = np.column_stack([
-            fold_oof_predictions.mean(axis=1), fold_ml_oof
-        ])
-        val_candidate_sum += np.column_stack([
-            fold_val_predictions.mean(axis=1), fold_ml_val
-        ])
-        test_candidate_sum += np.column_stack([
-            fold_test_predictions.mean(axis=1), fold_ml_test
-        ])
-
-        fold_records.append({
-            "fold": fold,
-            "outer_train_size": int(len(outer_train_idx)),
-            "outer_oof_size": int(len(outer_oof_idx)),
-            "inner_train_size": int(len(inner_train_idx)),
-            "inner_stop_size": int(len(inner_stop_idx)),
-            "selected_epochs": {str(seed): int(epoch) for seed, epoch in selected_epochs.items()},
-            "shared_target_yeojohnson_lambda": float(fold_label_transformer.lambdas_[0]),
-        })
-        save_ml_models(fold_ml_models)
-        del fold_models, fold_ml_models, outer_train_loader, outer_train_eval_loader, outer_oof_loader, val_loader, test_loader
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-
-    val_candidates = val_candidate_sum / Config.KFOLD_SPLITS
-    test_candidates = test_candidate_sum / Config.KFOLD_SPLITS
-    dl_val = val_candidates[:, 0]
-    dl_test = test_candidates[:, 0]
-
-    dl_metrics = log_metrics("DL-E2E (rigorous cross-fitted training)", y_val_original, dl_val, y_test_original, dl_test)
-
-    static_val = val_candidates[:, 1:].mean(axis=1)
-    static_test = test_candidates[:, 1:].mean(axis=1)
-    static_metrics = log_metrics("Static ensemble (seven ML pipelines)", y_val_original, static_val, y_test_original, static_test)
-
-    logging.info("Optimizing weights from untouched outer-OOF pipeline predictions...")
-    artifact_context(Config.OUTPUT_DIR, "MSformer3DMLP", "ensemble")
-    weights, candidate_mse, kept, slsqp_result = optimize_weights(oof_candidates, y_train_original)
-    save_candidates(oof_candidates, val_candidates, test_candidates, weights, y_train_original, y_val_original, y_test_original)
-    dynamic_val = val_candidates @ weights
-    dynamic_test = test_candidates @ weights
-    export_predictions(val_df, dynamic_val, Config.LABEL_COL, Config.SMILES_COL, Config.OUTPUT_DIR, "val")
-    export_predictions(test_df, dynamic_test, Config.LABEL_COL, Config.SMILES_COL, Config.OUTPUT_DIR, "test")
-    dynamic_metrics = log_metrics("Dynamic SLSQP ensemble (complete model)", y_val_original, dynamic_val, y_test_original, dynamic_test)
-
-    result_table = pd.DataFrame([
-        {"Model": "DL-E2E", **dl_metrics},
-        {"Model": "Static-Ensemble", **static_metrics},
-        {"Model": "Dynamic-SLSQP", **dynamic_metrics},
-    ])
-    result_table.to_csv(os.path.join(Config.OUTPUT_DIR, "table_model_results.csv"), index=False, encoding="utf-8-sig", float_format="%.6f")
-    pd.DataFrame([{"Model": name, "Weight": weight, "Repeated_OOF_MSE": mse} for name, weight, mse in zip(MODEL_NAMES, weights, candidate_mse)]).to_csv(
-        os.path.join(Config.OUTPUT_DIR, "dynamic_weights.csv"), index=False, encoding="utf-8-sig", float_format="%.8f"
-    )
-    np.savez_compressed(
-        os.path.join(Config.OUTPUT_DIR, "cross_fitted_arrays.npz"),
-        oof_dl_predictions=oof_dl_predictions,
-        oof_candidates=oof_candidates,
-        val_candidates=val_candidates,
-        test_candidates=test_candidates,
-        dynamic_val=dynamic_val,
-        dynamic_test=dynamic_test,
-    )
-    diagnostics = {
-        "device": str(Config.DEVICE),
-        "target_processing": {
-            "input_and_output_scale": "pLD50",
-            "dl_and_ml_training_target": "Yeo-Johnson with standardize=True",
-            "transformer_fit_scope": "outer-training labels only for formal training",
-            "shared_dl_ml_transformer": True,
-            "inverse_transform_before_fold_averaging": True,
-            "ensemble_optimization_scale": "pLD50",
-        },
-        "feature_dimensions": {"tabular": Config.TABULAR_DIM, "descriptor3d": Config.DESC3D_DIM, "single_deep": Config.DEEP_FEATURE_DIM, "five_seed_deep": feature_dim},
-        "outer_folds": fold_records,
-        "model_names": MODEL_NAMES,
-        "candidate_mse_original_scale": {name: float(value) for name, value in zip(MODEL_NAMES, candidate_mse)},
-        "retained_candidates": [MODEL_NAMES[index] for index in kept],
-        "weights": {name: float(value) for name, value in zip(MODEL_NAMES, weights)},
-        "slsqp_success": bool(slsqp_result.success),
-        "slsqp_message": str(slsqp_result.message),
-        "results": result_table.to_dict(orient="records"),
-    }
-    with open(os.path.join(Config.OUTPUT_DIR, "diagnostics.json"), "w", encoding="utf-8") as file:
-        json.dump(diagnostics, file, ensure_ascii=False, indent=2)
-
-    logging.info("\nFinal result table:\n%s", result_table.round(4).to_string(index=False))
-    logging.info("All outputs saved to: %s", os.path.abspath(Config.OUTPUT_DIR))
-
-
 if __name__ == "__main__":
-    raise SystemExit("This file supplies legacy encoder utilities only. Run 03_main.py for the new 640-D model.")
+    raise SystemExit("Train M3T-Ensemble with run.py or model_640/03_main.py.")

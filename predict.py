@@ -1,4 +1,4 @@
-"""Predict with the saved Dynamic-SLSQP model; dynamic is the default."""
+"""Predict with the saved M3T-Ensemble model. The full ensemble (m3t) is the default."""
 from pathlib import Path
 import runpy
 import sys

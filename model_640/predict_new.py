@@ -1,7 +1,7 @@
-"""Predict with Dynamic-SLSQP, or explicitly select the MLP-only reference.
+"""Predict with M3T-Ensemble, or explicitly select the MLP-only reference.
 
 The original feature networks must be available for either strategy. The
-dynamic strategy additionally requires seven saved regressors per fold.
+ensemble strategy additionally requires seven saved regressors per fold.
 """
 import argparse
 import hashlib
@@ -55,14 +55,15 @@ def main():
     p.add_argument('--shared-artifacts-run-dir', help='Override the saved models used by the fixed-parameter run')
     p.add_argument('--smiles-col', default='Canonical SMILES')
     p.add_argument('--device', choices=['cpu', 'cuda'])
-    p.add_argument('--strategy', choices=['concatmlp', 'dynamic'], default='dynamic',
-                   help='Prediction strategy: dynamic SLSQP ensemble (default), or concatmlp reference')
+    p.add_argument('--strategy', choices=['m3t', 'concatmlp', 'dynamic'], default='m3t',
+                   help='Select m3t (default), concatmlp for MLP only, or dynamic as an alias for m3t')
     args = p.parse_args()
+    use_ensemble = args.strategy in ('m3t', 'dynamic')
     root = Path(args.run_dir).resolve()
     meta = json.loads((root / 'run_metadata.json').read_text(encoding='utf-8'))
-    if meta.get('model_type') != 'frozen_concat_mlp_640' or meta.get('prediction_type') != 'dynamic_slsqp':
-        raise ValueError('Not a saved 640-MLP SLSQP model')
-    if args.strategy == 'dynamic' and not meta.get('traditional_models_saved'):
+    if meta.get('model_type') != 'frozen_concat_mlp_640' or meta.get('prediction_type') not in ('m3t_ensemble', 'dynamic_slsqp'):
+        raise ValueError('Expected saved M3T-Ensemble model artifacts')
+    if use_ensemble and not meta.get('traditional_models_saved'):
         raise FileNotFoundError('Traditional models were not saved; train with --save-ml-models')
     if args.device:
         base.Config.DEVICE = torch.device(args.device)
@@ -91,14 +92,16 @@ def main():
     expected_names = ['ConcatMLP_640', 'Ridge', 'Bayes', 'Elastic', 'GBR', 'RF', 'ET', 'KNN']
     if expected != expected_names:
         raise ValueError('Saved candidate names or order are inconsistent')
-    if args.strategy == 'dynamic':
-        weights = pd.read_csv(root / 'dynamic_weights.csv')
+    if use_ensemble:
+        # Accept the previous on-disk format only for runs identified as such.
+        weights_file = 'ensemble_weights.csv' if meta['prediction_type'] == 'm3t_ensemble' else 'dynamic_weights.csv'
+        weights = pd.read_csv(root / weights_file, float_precision='round_trip')
         if weights['model'].tolist() != expected or len(weights) != 8:
             raise ValueError('Saved weight names or order are inconsistent')
         w = weights['weight'].to_numpy(float)
         if not np.isfinite(w).all() or np.any(w < -1e-8) or not np.isclose(w.sum(), 1):
             raise ValueError('Invalid saved ensemble weights')
-    total = np.zeros((len(smiles), 8 if args.strategy == 'dynamic' else 1), dtype=float)
+    total = np.zeros((len(smiles), 8 if use_ensemble else 1), dtype=float)
     for fold in range(1, 6):
         prep = joblib.load(shared / 'saved_run' / 'MSformer3DMLP' / f'fold_{fold}' / 'preprocessors.joblib')
         data = base.transform_data(raw, np.arange(len(smiles)), prep['phys_scaler'], prep['desc_scaler'])
@@ -118,18 +121,18 @@ def main():
         head = ConcatMLP().to(base.Config.DEVICE)
         head.load_state_dict(checkpoint['state_dict'])
         predictions = [predict_head(head, features, prep['label_transformer'], base.Config.DEVICE)]
-        if args.strategy == 'dynamic':
+        if use_ensemble:
             heads = load_traditional_models(root, shared, fold, bool(shared_archive))
             predictions.extend(base.predict_ml_pld50(m, features, prep['label_transformer']) for m in heads)
         candidates = np.column_stack(predictions)
         if candidates.shape != total.shape or not np.isfinite(candidates).all():
             raise ValueError('Invalid fold candidate predictions')
         total += candidates / 5
-    final = total @ w if args.strategy == 'dynamic' else total[:, 0]
+    final = total @ w if use_ensemble else total[:, 0]
     if not np.isfinite(final).all():
         raise ValueError('Non-finite final predictions')
     result = frame.copy()
-    for i, name in enumerate(expected if args.strategy == 'dynamic' else expected[:1]):
+    for i, name in enumerate(expected if use_ensemble else expected[:1]):
         result['pred_' + name] = total[:, i]
     result['pred_pLD50'] = final
     target.parent.mkdir(parents=True, exist_ok=True)

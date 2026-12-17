@@ -100,17 +100,6 @@ def record_slsqp(weights, mse, penalty):
         writer.writerow([float(mse), float(penalty), float(mse+penalty), json.dumps(list(map(float, weights)))])
 
 
-def save_candidates(oof, val, test, weights, y_train, y_val, y_test, model_names=None):
-    directory = _directory()
-    np.savez_compressed(directory / 'candidate_predictions_pld50.npz',
-                        oof_candidates=oof, val_candidates=val, test_candidates=test,
-                        weights=weights, y_train=y_train, y_val=y_val, y_test=y_test,
-                        dynamic_val=val @ weights, dynamic_test=test @ weights)
-    with (directory / 'ensemble_weights.json').open('w', encoding='utf-8') as stream:
-        json.dump({'model_names': list(model_names) if model_names is not None else ['DL_mean','Ridge','Bayes','Elastic','GBR','RF','ET','KNN'],
-                   'weights': list(map(float, weights)), 'scale': 'pLD50'}, stream, indent=2)
-
-
 def export_predictions(frame, predictions, label_col, smiles_col, output_dir, split):
     import pandas as pd
     result = pd.DataFrame({'SMILES': frame[smiles_col].astype(str).to_numpy(),

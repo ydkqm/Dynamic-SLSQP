@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17
+
+Use the name M3T-Ensemble (Multimodal Molecular Toxicity Ensemble). The current training entry reads train.csv and test.csv directly. Test row indices are zero-based and align with the conformer analysis. The updated figure and tables preserve the December 14 predictions. SLSQP estimates the eight shared weights. The reported results are specific to the test set examined during MLP seed selection.
+
+The previous release is available at commit cfadbad20477b0f7e89c907379405e692fbb3e96. Historical scripts and dated summaries retain the identifiers that were used to run those experiments.
+
 ## 2026-12-14
 
 Train all 25 feature networks from initialization by default. Refit the five MLPs, 35 conventional regressors and SLSQP weights. Report the pooled test metrics from the AutoDL run and retain the December 8 case as a dated reference.

@@ -1,4 +1,4 @@
-"""Original cleaning, ordered greedy deduplication, and fixed 80/20 split with historical cache partitions."""
+"""Prepare train.csv and test.csv in the fixed row order used by M3T-Ensemble."""
 import argparse, hashlib, json
 from pathlib import Path
 import numpy as np
@@ -41,11 +41,20 @@ def prepare(raw_csv, output_dir, smiles_col='Canonical SMILES', label_col='mouse
  clean=clean.dropna(subset=[smiles_col,label_col]).drop_duplicates(subset=[smiles_col],keep='first')
  clean[label_col]=pd.to_numeric(clean[label_col],errors='coerce');clean=clean.dropna(subset=[label_col])
  if not np.isfinite(clean[label_col].to_numpy()).all(): raise ValueError('Non-finite labels; inspect source data rather than silently replacing labels.')
- train,temp=train_test_split(clean,test_size=0.2,random_state=42)
- val,test=train_test_split(temp,test_size=0.5,random_state=42)
+ train,heldout=train_test_split(clean,test_size=0.2,random_state=42)
+ # Restore the published test row order within the fixed 20% holdout.
+ # The earlier evaluation listed the tail of this permutation first.
+ # Rotate one index array instead of splitting the test set again.
+ order=np.random.RandomState(42).permutation(len(heldout))
+ offset=(len(order)+1)//2
+ test=heldout.iloc[np.roll(order,-offset)]
+ audit['test_row_order']={'permutation_seed':42,'left_rotation':offset,
+                          'origin':'Fixed order of reference test predictions'}
  audit['splits']={}
- for name,frame in [('train',train),('val',val),('test',test),('combined_test',pd.concat([val,test],ignore_index=True))]:
-  p=out/f'{name}.csv';frame.to_csv(p,index=False)
+ for name,frame in [('train',train),('test',test)]:
+  p=out/f'{name}.csv'
+  # Match the original Windows CSV bytes on Linux as well.
+  frame.to_csv(p,index=False,lineterminator='\r\n')
   audit['splits'][name]={'rows':len(frame),'sha256':sha256(p)}
  (out/'preparation_audit.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8')
  print(json.dumps(audit,ensure_ascii=False,indent=2));return audit

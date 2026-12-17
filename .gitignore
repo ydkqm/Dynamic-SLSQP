@@ -40,6 +40,10 @@ reference_results/
 !results/reference_20261214/
 results/reference_20261214/*
 !results/reference_20261214/README.md
-!results/reference_20261214/combined_test_metrics.csv
-!results/reference_20261214/dynamic_weights.csv
+!results/reference_20261214/test_metrics.csv
+!results/reference_20261214/ensemble_weights.csv
 !results/reference_20261214/provenance.json
+!results/reference_20261214/strategy_metrics.csv
+!results/reference_20261214/fusion_ablation_metrics.csv
+!results/reference_20261214/baseline_metrics.csv
+!results/reference_20261214/M3T-Ensemble_Fig1.png

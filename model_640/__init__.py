@@ -1,1 +1,1 @@
-"""Canonical 640-dimensional Dynamic-SLSQP workflow."""
+"""M3T-Ensemble for pLD50 regression using 640-dimensional molecular representations."""

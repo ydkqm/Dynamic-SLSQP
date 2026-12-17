@@ -1,4 +1,4 @@
-"""Train Dynamic-SLSQP from scratch on five folds by default."""
+"""Train M3T-Ensemble from scratch on five folds."""
 import argparse
 from pathlib import Path
 import runpy
@@ -8,19 +8,11 @@ import sys
 from model_640.run import configure_cache, ordered_smiles_hash
 
 
-def _original_run_path(value):
-    if not value.strip():
-        raise argparse.ArgumentTypeError('an existing original-network run path must be supplied')
-    return value
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', required=True, help='Directory with train.csv and combined_test.csv for fresh training')
+    parser.add_argument('--data-dir', required=True, help='Directory with train.csv and test.csv')
     parser.add_argument('--cache-dir', required=True)
     parser.add_argument('--output-dir', required=True)
-    parser.add_argument('--base-run-dir', type=_original_run_path,
-                        help='Optional archive of the 25 feature networks for reproducing earlier runs')
     parser.add_argument('--trust-legacy-cache', action='store_true')
     parser.add_argument('--save-ml-models', action='store_true',
                         help='Save all seven regressors per fold for full-ensemble inference')
@@ -32,7 +24,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     directory = Path(__file__).resolve().parent / "model_640"
     sys.path.insert(0, str(directory))
-    implementation = runpy.run_path(str(directory / "03_main.py"), run_name='dynamic_slsqp_training')
+    implementation = runpy.run_path(str(directory / "03_main.py"), run_name='m3t_training')
     return implementation['run'](args)
 
 

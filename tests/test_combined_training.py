@@ -25,7 +25,7 @@ from run import ordered_smiles_hash
 
 
 class CombinedTrainingTest(unittest.TestCase):
-    def test_five_folds_accept_only_train_and_combined_test_csv(self):
+    def test_five_folds_accept_only_train_and_test_csv(self):
         base = core.base
         threads = torch.get_num_threads()
         torch.set_num_threads(1)
@@ -33,7 +33,7 @@ class CombinedTrainingTest(unittest.TestCase):
         rng = np.random.default_rng(42)
         inputs = {
             'train': (['C' * i for i in range(1, 81)], np.linspace(2, 4, 80)),
-            'combined_test': (['CCO', 'N', 'CCN', 'C#N', 'O', 'CCF', 'CO'],
+            'test': (['CCO', 'N', 'CCN', 'C#N', 'O', 'CCF', 'CO'],
                               np.array([3.8, 3.1, 2.4, 3.0, 2.5, 3.3, 2.6])),
         }
         with TemporaryDirectory() as folder:
@@ -53,7 +53,7 @@ class CombinedTrainingTest(unittest.TestCase):
                          'chemberta_model': base.Config.CHEMBERTA_MODEL, 'cache_version': base.Config.CACHE_VERSION}
                 path.with_suffix('.pt.provenance.json').write_text(json.dumps(stamp), encoding='utf-8')
 
-            smiles, labels = inputs['combined_test']
+            smiles, labels = inputs['test']
             test_order = []
             original_transform = base.transform_data
 
@@ -85,19 +85,34 @@ class CombinedTrainingTest(unittest.TestCase):
             self.assertEqual(test_order, [list(range(len(smiles)))] * 5)
             metadata = json.loads((output / 'run_metadata.json').read_text(encoding='utf-8'))
             self.assertTrue(metadata['slsqp_success'])
+            self.assertTrue(metadata['feature_networks_retrained'])
+            self.assertEqual(metadata['model_name'], 'M3T-Ensemble')
+            self.assertEqual(metadata['prediction_type'], 'm3t_ensemble')
+            self.assertEqual(metadata['evaluation_input'], 'test.csv')
+            self.assertEqual(metadata['head_seed'], 1024)
+            self.assertEqual(metadata['fixed_regularization']['scope'], 'same_across_folds')
             self.assertEqual([entry['fold'] for entry in metadata['folds']], [1, 2, 3, 4, 5])
             self.assertEqual(set(metadata['input_sha256']), set(inputs))
-            for split in ('val', 'test'):
+            for split in ('val', 'combined_test'):
                 self.assertFalse((output / f'{split}_predictions.csv').exists())
 
-            predictions = pd.read_csv(output / 'combined_test_predictions.csv')
+            predictions = pd.read_csv(output / 'test_predictions.csv')
             self.assertEqual(predictions['SMILES'].tolist(), smiles)
             np.testing.assert_allclose(predictions['y_true'], labels)
-            with np.load(output / 'combined_test_arrays.npz', allow_pickle=False) as arrays:
+            with np.load(output / 'test_arrays.npz', allow_pickle=False) as arrays:
                 self.assertEqual(arrays['test_candidates'].shape, (len(smiles), 8))
                 self.assertAlmostEqual(arrays['weights'].sum(), 1.0)
                 np.testing.assert_allclose(predictions['y_pred'], arrays['test_candidates'] @ arrays['weights'])
-            metrics = pd.read_csv(output / 'combined_test_metrics.csv').set_index('model')
-            self.assertEqual(metrics.loc['Dynamic_SLSQP_640', 'n'], len(smiles))
-            self.assertAlmostEqual(metrics.loc['Dynamic_SLSQP_640', 'MSE'],
+            with np.load(output / 'cross_fitted_arrays.npz', allow_pickle=False) as arrays:
+                self.assertEqual(arrays['oof_candidates'].shape, (80, 8))
+                self.assertEqual(arrays['test_candidates'].shape, (len(smiles), 8))
+                np.testing.assert_allclose(arrays['ensemble_test'], predictions['y_pred'])
+                weights = pd.read_csv(output / 'ensemble_weights.csv')
+                self.assertEqual(weights['model'].tolist(), metadata['candidate_names'])
+                np.testing.assert_allclose(weights['weight'], arrays['weights'])
+                errors = arrays['oof_candidates'] - arrays['y_train'][:, None]
+                np.testing.assert_allclose(weights['oof_mse'], np.mean(errors ** 2, axis=0))
+            metrics = pd.read_csv(output / 'test_metrics.csv').set_index('model')
+            self.assertEqual(metrics.loc['M3T-Ensemble', 'n'], len(smiles))
+            self.assertAlmostEqual(metrics.loc['M3T-Ensemble', 'MSE'],
                                    float(np.mean((labels - predictions['y_pred']) ** 2)))

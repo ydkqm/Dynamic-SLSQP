@@ -1,4 +1,4 @@
-"""Five-fold 640-feature MLP + seven traditional regressors + SLSQP.
+"""M3T-Ensemble: five-fold prediction for mouse intravenous pLD50.
 
 Each fold selects training epochs for five seed networks, trains
 them from initialization, and freezes their encoders. The five 128-dimensional
@@ -6,7 +6,7 @@ representations form a 640-dimensional input for an MLP and seven traditional
 regressors, fitted separately in each fold. Ridge and ElasticNet use
 fold-invariant regularization settings. SLSQP fits one weight vector from
 training-set out-of-fold predictions. The inputs are train.csv and a single
-combined_test.csv. Every test molecule receives predictions from all five folds.
+test.csv. Every test molecule receives predictions from all five folds.
 """
 import argparse
 import gc
@@ -22,14 +22,14 @@ from sklearn.base import clone
 from sklearn.model_selection import KFold, train_test_split
 
 import main_model as base
-from combined_evaluation import write_combined_test
+from combined_evaluation import write_test
 from concat_head import fit_head, predict_head
 from fixed_regularization import fixed_regularization_metadata, make_fixed_ml_pipelines
 from run import configure_cache
 from runtime_artifacts import artifact_context, save_inner_transformer, save_preprocessors, save_neural_model
 
 NAMES = ['ConcatMLP_640', 'Ridge', 'Bayes', 'Elastic', 'GBR', 'RF', 'ET', 'KNN']
-SPLITS = ('train', 'combined_test')
+SPLITS = ('train', 'test')
 
 
 def sha256(path):
@@ -81,7 +81,7 @@ def run(args):
            for split, (frame, _) in frames.items()}
     input_sha256 = {split: sha256(data / f'{split}.csv') for split in frames}
     y = frames['train'][1]
-    test_frame, y_test = frames['combined_test']
+    test_frame, y_test = frames['test']
     test_indices = np.arange(len(y_test))
     oof = np.full((len(y), len(NAMES)), np.nan)
     seed_average_oof = np.full(len(y), np.nan)
@@ -152,7 +152,7 @@ def run(args):
         classical = [clone(est).fit(x_train, y_scaled) for est in classical_templates]
         if args.save_ml_models:
             joblib.dump(classical, output / f'fold_{fold}_traditional_models.joblib', compress=3)
-        for split, indices in [('train', oo), ('combined_test', test_indices)]:
+        for split, indices in [('train', oo), ('test', test_indices)]:
             x, seed_predictions = extract(split, indices)
             cols = [predict_head(head, x, transformer, base.Config.DEVICE, args.head_batch_size)]
             cols += [base.predict_ml_pld50(est, x, transformer) for est in classical]
@@ -182,19 +182,20 @@ def run(args):
     if not optimization.success or len(kept) != 8 or not np.isfinite(weights).all() or np.min(weights) < -1e-8 or not np.isclose(weights.sum(), 1):
         raise ValueError('Invalid ensemble weights or unexpected candidate filtering')
     test_predictions = test_candidates @ weights
-    metrics = write_combined_test(
+    metrics = write_test(
         output, test_frame.assign(SMILES=test_frame[base.Config.SMILES_COL]), y_test,
-        test_candidates, weights, train_n=len(y), test_sha256=input_sha256['combined_test'])
+        test_candidates, weights, train_n=len(y), test_sha256=input_sha256['test'])
     metric_values = {key.lstrip('_'): value for key, value in base.metrics(y_test, seed_average_test, '').items()}
-    metrics.append({'split': 'combined_test', 'model': 'Original_seed_average', 'n': len(y_test), **metric_values})
+    metrics.append({'split': 'test', 'model': 'Original_seed_average', 'n': len(y_test), **metric_values})
     pd.DataFrame(metrics).to_csv(output / 'model_metrics.csv', index=False)
     pd.DataFrame({'model': NAMES, 'weight': weights, 'oof_mse': candidate_mse}).to_csv(
-        output / 'dynamic_weights.csv', index=False)
+        output / 'ensemble_weights.csv', index=False)
     np.savez_compressed(output / 'cross_fitted_arrays.npz', oof_candidates=oof,
-                        combined_test_candidates=test_candidates, dynamic_combined_test=test_predictions,
-                        original_oof=seed_average_oof, original_combined_test=seed_average_test,
-                        weights=weights, y_train=y, y_combined_test=y_test)
-    identity = {'model_type': 'frozen_concat_mlp_640', 'prediction_type': 'dynamic_slsqp'}
+                        test_candidates=test_candidates, ensemble_test=test_predictions,
+                        original_oof=seed_average_oof, original_test=seed_average_test,
+                        weights=weights, y_train=y, y_test=y_test)
+    identity = {'model_name': 'M3T-Ensemble', 'model_type': 'frozen_concat_mlp_640',
+                'prediction_type': 'm3t_ensemble'}
     (output / 'model_identity.json').write_text(json.dumps(identity, indent=2), encoding='utf-8')
     metadata = {**identity, 'architecture': [640, 256, 128, 1], 'hidden_activations': 'BatchNorm1d + GELU',
                 'base_seeds': list(base.Config.SEEDS), 'head_seed_base': args.head_seed,
@@ -209,18 +210,20 @@ def run(args):
                 'traditional_models_saved': args.save_ml_models,
                 'base_prediction_parity_max_abs_error': None,
                 'input_sha256': input_sha256,
-                'evaluation_input': 'combined_test.csv',
+                'evaluation_input': 'test.csv', 'train_n': len(y), 'test_n': len(y_test),
+                'reference_study': 'Test performance was inspected when choosing the MLP seed. '
+                                   'Reported performance is specific to this data split.',
                 'raw_phys_archive': 'raw_phys_features.npz',
                 'slsqp_success': bool(optimization.success), 'slsqp_message': str(optimization.message),
                 'candidate_names': NAMES, 'folds': fold_records,
                 'note': 'Feature networks are frozen after training; all eight regressors contribute predictions.'}
     (output / 'run_metadata.json').write_text(json.dumps(metadata, indent=2, ensure_ascii=False), encoding='utf-8')
-    print('Completed. Results:', output, flush=True)
+    print('M3T-Ensemble results:', output, flush=True)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--data-dir', required=True)
+    p.add_argument('--data-dir', required=True, help='Directory containing train.csv and test.csv')
     p.add_argument('--cache-dir', required=True)
     p.add_argument('--output-dir', required=True)
     p.add_argument('--trust-legacy-cache', action='store_true')
